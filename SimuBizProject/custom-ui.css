@@ -1,0 +1,53 @@
+body {
+  background:
+    radial-gradient(ellipse at 85% 12%, rgba(104,165,81,.22), transparent 38%),
+    radial-gradient(ellipse at 12% 42%, rgba(235,186,62,.19), transparent 36%),
+    var(--bg-canvas);
+  background-attachment: fixed;
+}
+.proto-bar { display: none !important; }
+body[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #151d17;
+  --bg-surface: #202b22;
+  --bg-surface-strong: #303d30;
+  --bg-white: #253128;
+  --text-primary: #f4f3e9;
+  --text-secondary: #c2cdbd;
+  --text-muted: #a7b5a2;
+  --sage-dark: #74916c;
+  --sage-deep: #19271b;
+  --nav-glass: rgba(24,34,26,.55);
+  --border-subtle: rgba(240,245,230,.14);
+  --border-strong: rgba(240,245,230,.25);
+}
+.account-dialog {
+  margin: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 24px;
+  padding: 28px;
+  width: min(420px, calc(100% - 32px));
+  background: var(--bg-white);
+  color: var(--text-primary);
+  box-shadow: 0 20px 70px #0003;
+}
+.account-dialog::backdrop { background: #12201788; }
+.account-dialog h2 { margin: 0 0 12px; }
+.account-dialog p { color: var(--text-secondary); }
+.account-dialog label { display: block; margin-top: 12px; }
+.account-dialog input, .account-dialog select {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.account-dialog [hidden] { display: none !important; }
+.theme-toggle {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  white-space: nowrap;
+  min-height: 40px;
+}

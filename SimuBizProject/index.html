@@ -1,0 +1,4097 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SimuBiz.ai adalah asisten AI otonom dan simulator toko untuk membantu perencanaan dan pengujian risiko bisnis UMKM." />
+  <title>SimuBiz.ai — Asisten &amp; Simulator Bisnis UMKM</title>
+  <link rel="icon" type="image/png" href="./logo-simubiz.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    window.THREE = THREE;
+    window.GLTFLoader = GLTFLoader;
+    window.dispatchEvent(new Event('three-ready'));
+  </script>
+  <script src="./assets/simubiz-models.js" defer></script>
+  <script src="./assets/ruko-custom.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #FAF8F3;
+      --bg-surface: #F1EDE3;
+      --bg-surface-strong: #E4DEC9;
+      --bg-white: #FFFFFF;
+      --sage-dark: #2F402E;
+      --sage-deep: #1E2B1D;
+      --sage-mid: #4B5E49;
+      --sage-muted: #6C7662;
+      --sage-tint: rgba(47, 64, 46, 0.08);
+      --terracotta: #B84220;
+      --terracotta-hover: #9B3416;
+      --terracotta-text: #9E3618;
+      --terracotta-tint: rgba(184, 66, 32, 0.10);
+      --pill-ghost: rgba(250, 248, 243, 0.14);
+      --nav-glass: rgba(250, 248, 243, 0.55);
+      --text-primary: #141613;
+      --text-secondary: #434B40;
+      --text-muted: #5A6256;
+      --border-subtle: rgba(20, 22, 19, 0.10);
+      --border-strong: rgba(20, 22, 19, 0.24);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --shadow-soft: 0 10px 30px rgba(30, 43, 29, 0.07);
+      --shadow-float: 0 20px 44px rgba(20, 22, 19, 0.14);
+      --white: #FFFFFF;
+      --linen: #FAF8F3;
+      --success-bg: #E6F2E7;
+      --success-fg: #1F5127;
+      --warn-bg: #FEF3C7;
+      --warn-fg: #92400E;
+      --danger-bg: #FEE2E2;
+      --danger-fg: #991B1B;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: clip;
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      overflow-x: clip;
+      font-family: var(--font-body);
+      font-size: 16px;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    /* Dynamic Ambient Light Bloom & Vignette Glow */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 82% 76% at 50% 42%,
+        transparent 44%,
+        rgba(30, 43, 29, 0.11) 80%,
+        rgba(20, 28, 19, 0.22) 100%
+      );
+      animation: vignetteBreathe 10s ease-in-out infinite alternate;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(68px);
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    .ambient-orb.red-1 {
+      width: 52vw;
+      height: 48vh;
+      top: 0;
+      left: 0;
+      background: radial-gradient(circle, rgba(214, 52, 42, 0.30) 0%, rgba(184, 38, 30, 0.14) 50%, transparent 74%);
+      animation: roamSpotA 14s ease-in-out infinite;
+    }
+
+    .ambient-orb.yellow-1 {
+      width: 50vw;
+      height: 46vh;
+      top: 0;
+      left: 0;
+      background: radial-gradient(circle, rgba(242, 184, 48, 0.30) 0%, rgba(226, 152, 28, 0.14) 50%, transparent 74%);
+      animation: roamSpotB 16s ease-in-out -5s infinite;
+    }
+
+    .ambient-orb.red-2 {
+      width: 46vw;
+      height: 44vh;
+      top: 0;
+      left: 0;
+      background: radial-gradient(circle, rgba(196, 44, 36, 0.26) 0%, rgba(164, 30, 24, 0.11) 50%, transparent 75%);
+      animation: roamSpotC 18s ease-in-out -9s infinite;
+    }
+
+    .ambient-orb.yellow-2 {
+      width: 48vw;
+      height: 46vh;
+      top: 0;
+      left: 0;
+      background: radial-gradient(circle, rgba(248, 198, 62, 0.27) 0%, rgba(218, 146, 26, 0.12) 50%, transparent 75%);
+      animation: roamSpotD 20s ease-in-out -12s infinite;
+    }
+
+    .ambient-intro-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 28, 19, 0.55) 0%, rgba(14, 20, 14, 0.92) 75%);
+      animation: ambientEmerge 1.5s var(--ease-out) forwards;
+    }
+
+    @keyframes ambientEmerge {
+      0% { opacity: 1; transform: scale(1); }
+      60% { opacity: 0.35; transform: scale(1.06); }
+      100% { opacity: 0; transform: scale(1.12); visibility: hidden; }
+    }
+
+    @keyframes vignetteBreathe {
+      0% { opacity: 0.72; }
+      100% { opacity: 1; }
+    }
+
+    /* Appear -> Drift -> Fade Out -> Relocate While Invisible -> Reappear */
+    @keyframes roamSpotA {
+      0%   { opacity: 0; transform: translate(58vw, -8vh) scale(0.85); }
+      15%  { opacity: 0.95; transform: translate(52vw, 4vh) scale(1.05); }
+      38%  { opacity: 0.85; transform: translate(38vw, 18vh) scale(1.12); }
+      48%  { opacity: 0; transform: translate(32vw, 24vh) scale(0.9); }
+      52%  { opacity: 0; transform: translate(-12vw, 52vh) scale(0.85); }
+      68%  { opacity: 0.92; transform: translate(4vw, 44vh) scale(1.08); }
+      88%  { opacity: 0.82; transform: translate(18vw, 34vh) scale(1.02); }
+      97%  { opacity: 0; transform: translate(24vw, 28vh) scale(0.88); }
+      100% { opacity: 0; transform: translate(58vw, -8vh) scale(0.85); }
+    }
+
+    @keyframes roamSpotB {
+      0%   { opacity: 0; transform: translate(-10vw, 6vh) scale(0.85); }
+      16%  { opacity: 0.95; transform: translate(6vw, 14vh) scale(1.08); }
+      38%  { opacity: 0.85; transform: translate(22vw, 26vh) scale(1.14); }
+      48%  { opacity: 0; transform: translate(28vw, 32vh) scale(0.9); }
+      52%  { opacity: 0; transform: translate(56vw, 54vh) scale(0.85); }
+      68%  { opacity: 0.92; transform: translate(46vw, 42vh) scale(1.06); }
+      88%  { opacity: 0.82; transform: translate(34vw, 28vh) scale(1.0); }
+      97%  { opacity: 0; transform: translate(28vw, 22vh) scale(0.88); }
+      100% { opacity: 0; transform: translate(-10vw, 6vh) scale(0.85); }
+    }
+
+    @keyframes roamSpotC {
+      0%   { opacity: 0; transform: translate(48vw, 56vh) scale(0.85); }
+      16%  { opacity: 0.9; transform: translate(54vw, 40vh) scale(1.06); }
+      38%  { opacity: 0.82; transform: translate(62vw, 22vh) scale(1.1); }
+      48%  { opacity: 0; transform: translate(66vw, 14vh) scale(0.88); }
+      52%  { opacity: 0; transform: translate(8vw, -6vh) scale(0.85); }
+      68%  { opacity: 0.9; transform: translate(18vw, 8vh) scale(1.08); }
+      88%  { opacity: 0.8; transform: translate(30vw, 16vh) scale(1.02); }
+      97%  { opacity: 0; transform: translate(36vw, 20vh) scale(0.88); }
+      100% { opacity: 0; transform: translate(48vw, 56vh) scale(0.85); }
+    }
+
+    @keyframes roamSpotD {
+      0%   { opacity: 0; transform: translate(16vw, 58vh) scale(0.85); }
+      16%  { opacity: 0.9; transform: translate(26vw, 46vh) scale(1.08); }
+      38%  { opacity: 0.82; transform: translate(40vw, 34vh) scale(1.12); }
+      48%  { opacity: 0; transform: translate(46vw, 28vh) scale(0.9); }
+      52%  { opacity: 0; transform: translate(60vw, -4vh) scale(0.85); }
+      68%  { opacity: 0.9; transform: translate(48vw, 10vh) scale(1.06); }
+      88%  { opacity: 0.8; transform: translate(36vw, 18vh) scale(1.0); }
+      97%  { opacity: 0; transform: translate(30vw, 22vh) scale(0.88); }
+      100% { opacity: 0; transform: translate(16vw, 58vh) scale(0.85); }
+    }
+
+    .proto-bar, .view {
+      position: relative;
+      z-index: 1;
+    }
+
+    ::selection {
+      background: var(--terracotta-tint);
+      color: var(--text-primary);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--sage-dark);
+      outline-offset: 3px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button, a[href], select, summary {
+      cursor: pointer;
+    }
+
+    button {
+      border: none;
+      background: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Prototype Utility Bar */
+    .proto-bar {
+      background: var(--sage-deep);
+      color: var(--linen);
+      font-size: 12px;
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .proto-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .proto-pill {
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--pill-ghost);
+      color: var(--linen);
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid rgba(250, 248, 243, 0.22);
+      transition: background 180ms ease, transform 180ms ease;
+    }
+
+    .proto-pill:hover {
+      background: rgba(250, 248, 243, 0.24);
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--nav-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .navbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+    .brand-word .b1 { color: #1f4a5a; }
+    .brand-word .b2 { color: #a3232b; }
+    .brand-word .b3 { color: #c97a10; }
+    body[data-theme="dark"] .brand-word .b1 { color: #74b4ca; }
+    body[data-theme="dark"] .brand-word .b2 { color: #ee6b70; }
+    body[data-theme="dark"] .brand-word .b3 { color: #f0a732; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    .nav-link:hover {
+      background: var(--sage-tint);
+      color: var(--text-primary);
+    }
+
+    .nav-link.active {
+      background: var(--sage-dark);
+      color: var(--white);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      color: var(--white);
+      font-weight: 600;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      transition: transform 180ms ease, background 180ms ease;
+    }
+
+    .avatar-btn:hover {
+      background: var(--terracotta-hover);
+      transform: scale(1.04);
+    }
+
+    /* Buttons */
+    .btn-primary, .btn-secondary, .back-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 180ms var(--ease-out), background 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+
+    .btn-primary {
+      background: var(--terracotta);
+      color: var(--white);
+      box-shadow: 0 6px 18px rgba(184, 66, 32, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--terracotta-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-white);
+      color: var(--text-primary);
+      border: 1.5px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface);
+      border-color: var(--sage-dark);
+    }
+
+    .back-pill {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 8px 18px;
+      min-height: 40px;
+      font-size: 13px;
+    }
+
+    .back-pill:hover {
+      background: var(--bg-surface-strong);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      animation: viewEnter 340ms var(--ease-out) both;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes viewEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero */
+    .hero {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--sage-tint);
+      color: var(--sage-dark);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 5.2vw, 62px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 18px;
+    }
+
+    .hero-line { display: block; }
+    .hero-swap { display: inline-block; white-space: nowrap; color: #a3232b; }
+    .hero-swap::after {
+      content: ''; display: inline-block; width: .06em; height: .8em; margin-left: .06em;
+      vertical-align: -.06em; background: currentColor; animation: caret 1s steps(1) infinite;
+    }
+    @keyframes caret { 50% { opacity: 0; } }
+    body[data-theme="dark"] .hero-swap { color: #ee6b70; }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 52ch;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .hero-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hero-stage {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-float);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-3d-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 290px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: linear-gradient(180deg, #E8ECE2 0%, #DFD9C9 100%);
+    }
+
+    .stage-3d-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-3d-hint {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: rgba(20, 22, 19, 0.72);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .hero-stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    /* Sticky Scrollytelling */
+    .story-section {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .story-track {
+      position: relative;
+      padding-left: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .story-line-svg {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 20px;
+      height: calc(100% - 16px);
+    }
+
+    .story-step {
+      text-align: left;
+      padding: 20px 22px;
+      border-radius: var(--radius-md);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+
+    .story-step:hover {
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .story-step.active {
+      background: var(--bg-white);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .story-step-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .story-step-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .story-sticky {
+      position: sticky;
+      top: 92px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .preview-pane {
+      display: none;
+    }
+
+    .preview-pane.active {
+      display: block;
+      animation: viewEnter 240ms var(--ease-out) both;
+    }
+
+    .preview-head {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .preview-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: 14px;
+    }
+
+    /* Closing & Footer */
+    .closing-band {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px 24px 64px;
+    }
+
+    .closing-card {
+      background: var(--sage-deep);
+      color: var(--linen);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .closing-card h2 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.4vw, 38px);
+      font-weight: 700;
+      max-width: 24ch;
+      line-height: 1.15;
+    }
+
+    .footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 24px;
+      background: var(--bg-surface);
+    }
+
+    .footer-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Split & Center Stages */
+    .split-stage {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 36px;
+      align-items: start;
+    }
+
+    .split-left {
+      position: relative;
+      padding-left: 24px;
+    }
+
+    .split-brush-bar {
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 5px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface-strong);
+      overflow: hidden;
+    }
+
+    .split-brush-fill {
+      width: 100%;
+      background: var(--terracotta);
+      border-radius: var(--radius-pill);
+      transition: height 320ms var(--ease-out);
+    }
+
+    .split-preview {
+      position: sticky;
+      top: 92px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .center-stage {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 48px 24px 72px;
+    }
+
+    .stage-header {
+      margin-bottom: 24px;
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 44px);
+      font-weight: 700;
+      line-height: 1.12;
+      margin-bottom: 8px;
+    }
+
+    .stage-sub {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .choice-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .choice-card, .cat-card {
+      text-align: left;
+      padding: 22px;
+      border-radius: var(--radius-md);
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-subtle);
+      box-shadow: 0 4px 14px rgba(20, 22, 19, 0.04);
+      transition: transform 200ms var(--ease-out), border-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .choice-card:hover, .cat-card:hover,
+    .choice-card:focus-visible, .cat-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--sage-dark);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .choice-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--sage-tint);
+      color: var(--sage-dark);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+
+    .choice-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .choice-note {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .cat-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+    }
+
+    .cat-card .choice-icon {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .cat-name {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    /* Workspace Chat */
+    .workspace-shell {
+      max-width: 1220px;
+      margin: 20px auto 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .ws-sidebar {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ws-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .ws-chat-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .ws-chat-item:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .ws-chat-item.active {
+      background: var(--sage-dark);
+      color: var(--white);
+    }
+
+    .ws-main {
+      position: relative;
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .ws-snow-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .ws-no-snow .composer-snow-cap,
+    .ws-no-snow .composer-holly,
+    .ws-no-snow .composer-star,
+    .ws-no-snow .ws-snow-canvas {
+      opacity: 0;
+    }
+
+    .ws-no-snow .ws-snow-canvas {
+      display: none;
+    }
+
+    .ws-content-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 20px 24px;
+    }
+
+    .ws-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .ws-scroll-area {
+      flex: 1;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      max-height: 410px;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .shortcut-card {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border-subtle);
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+
+    .shortcut-card:hover {
+      background: var(--bg-surface-strong);
+      border-color: var(--sage-dark);
+    }
+
+    .chat-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--sage-dark);
+      color: var(--white);
+      border-bottom-right-radius: 4px;
+    }
+
+    .composer-wrap {
+      position: relative;
+      margin-top: auto;
+      padding-top: 12px;
+    }
+
+    .composer-snow-cap {
+      position: absolute;
+      top: 1px;
+      left: 12px;
+      right: 12px;
+      width: calc(100% - 24px);
+      height: 16px;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 2px 3px rgba(47, 64, 46, 0.14));
+      transition: opacity 0.3s var(--ease-out);
+    }
+
+    .composer-holly {
+      position: absolute;
+      top: -6px;
+      left: 16px;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-out);
+    }
+
+    .composer-star {
+      position: absolute;
+      top: -5px;
+      right: 22px;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-out);
+    }
+
+    .composer-box {
+      position: relative;
+      border: 1px solid rgba(108, 118, 98, 0.32);
+      border-radius: 20px;
+      padding: 14px 16px 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 237, 227, 0.84) 100%);
+      backdrop-filter: blur(12px);
+      box-shadow:
+        inset 0 2px 8px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 10px rgba(108, 118, 98, 0.08),
+        0 12px 30px rgba(30, 43, 29, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .composer-box input {
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      outline: none;
+      width: 100%;
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .composer-send {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      color: var(--white);
+      display: grid;
+      place-items: center;
+    }
+
+    .composer-send:hover {
+      background: var(--terracotta-hover);
+    }
+
+    /* Form Ghost Tab */
+    .form-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 18px;
+    }
+
+    .form-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--sage-tint);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .field-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .ghost-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .ghost-input, .ctrl-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-canvas);
+      font-size: 14px;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .ghost-input {
+      padding-right: 112px;
+    }
+
+    .ghost-input:focus, .ctrl-input:focus {
+      outline: none;
+      border-color: var(--sage-dark);
+      background: var(--bg-white);
+    }
+
+    .tab-hint {
+      position: absolute;
+      right: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+
+    .tab-hint.confirmed {
+      background: var(--success-bg);
+      color: var(--success-fg);
+      border-color: rgba(31, 81, 39, 0.25);
+    }
+
+    /* Simulation 3D View */
+    .sim-shell {
+      max-width: 1220px;
+      margin: 24px auto 72px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1.32fr 0.68fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sim-stage, .sim-controls {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .sim-stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .sim-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .sim-badge.status-open {
+      background: var(--success-bg);
+      color: var(--success-fg);
+    }
+
+    .sim-badge.status-paused {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+
+    .sim-badge.status-eod {
+      background: var(--terracotta-tint);
+      color: var(--terracotta-text);
+    }
+
+    .sim-3d-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .sim-3d-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+
+    .sim-3d-chip:hover {
+      background: var(--bg-surface);
+    }
+
+    .biz-type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .biz-type-btn {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      text-align: left;
+      transition: border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+    }
+
+    .biz-type-btn:hover {
+      border-color: var(--sage-dark);
+      transform: translateY(-1px);
+    }
+
+    .biz-type-btn.active {
+      border-color: var(--terracotta);
+      background: var(--terracotta-tint);
+    }
+
+    .biz-type-btn strong {
+      display: block;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .biz-type-btn span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* End-of-Day Continue Banner */
+    .eod-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: var(--sage-deep);
+      color: var(--linen);
+      border: 1px solid rgba(250, 248, 243, 0.16);
+      animation: viewEnter 260ms var(--ease-out) both;
+    }
+
+    .eod-banner.visible {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .eod-summary-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .eod-summary-meta {
+      font-size: 13px;
+      color: rgba(250, 248, 243, 0.88);
+    }
+
+    .sim-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stat-box {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .skip-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .sim-log {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Corner AI Chat */
+    .corner-chat-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 70;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      min-height: 46px;
+      border-radius: var(--radius-pill);
+      background: var(--sage-deep);
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+    }
+
+    .corner-chat-fab:hover {
+      background: var(--sage-dark);
+    }
+
+    .corner-chat-box {
+      position: fixed;
+      right: 24px;
+      bottom: 82px;
+      width: min(360px, calc(100vw - 32px));
+      background: var(--bg-white);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-float);
+      z-index: 75;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .corner-chat-box.open {
+      display: flex;
+      animation: viewEnter 220ms var(--ease-out) both;
+    }
+
+    .corner-chat-head {
+      background: var(--sage-deep);
+      color: var(--white);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .corner-chat-body {
+      padding: 14px;
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-q {
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .quick-q:hover {
+      background: var(--bg-surface-strong);
+    }
+
+    .corner-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
+
+    .corner-form input {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      font-size: 13px;
+      background: var(--bg-white);
+    }
+
+    /* Help & FAQ Views */
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .doc-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .doc-card h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .doc-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .faq-item {
+      background: var(--bg-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .faq-item summary {
+      font-weight: 600;
+      font-size: 15px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .faq-item p {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero, .story-section, .split-stage, .sim-shell, .workspace-shell {
+        grid-template-columns: 1fr;
+      }
+      .story-sticky, .split-preview {
+        position: static;
+      }
+      .sim-stats-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .choice-grid-2, .category-grid, .form-grid, .shortcut-grid, .docs-grid, .ctrl-grid, .skip-row {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+      .hero {
+        padding-top: 32px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    .rich-text { line-height: 1.55; overflow-wrap: anywhere; }
+    .rich-text p { margin: 0 0 .65em; } .rich-text h2,.rich-text h3 { margin: .7em 0 .3em; }
+    .rich-text ul,.rich-text ol { margin: .25em 0 .7em; padding-left: 1.45em; }
+    .rich-text hr { border:0; border-top:1px solid #ded9ce; margin:.65em 0; }
+    .agent-game-panel { margin-top:14px; padding:14px; border:1px solid #ded9ce; border-radius:14px; background:rgba(255,255,255,.7); }
+    .agent-game-panel .ctrl-input { width:100%; margin:7px 0 10px; }
+    .agent-game-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .agent-steps { display:grid; gap:6px; list-style:none; margin:12px 0 14px; padding:0; }
+    .agent-step { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px 10px; border-radius:10px; background:#f3efe6; font-size:13px; }
+    .agent-step-mark { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#ddd8cc; color:#4b5147; font-weight:700; }
+    .agent-step[data-state="complete"] .agent-step-mark { background:#d8e7d5; color:#24422b; }
+    .agent-step[data-state="active"] .agent-step-mark { background:#b8411f; color:white; }
+    .agent-step[data-state="failed"] .agent-step-mark { background:#f4d8d1; color:#8b2f1b; }
+    .agent-step-label { color:#28352a; font-weight:600; }
+    .agent-step-status { color:#687064; font-size:11px; white-space:nowrap; }
+  </style>
+</head>
+<body>
+
+  <!-- Dynamic Ambient Light Bloom & Vignette Glow -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb red-1"></div>
+    <div class="ambient-orb yellow-1"></div>
+    <div class="ambient-orb red-2"></div>
+    <div class="ambient-orb yellow-2"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+  <div class="ambient-intro-veil" aria-hidden="true"></div>
+
+  <!-- Prototype State Bar -->
+  <div class="proto-bar" role="region" aria-label="Kontrol Prototipe">
+    <span>SimuBiz.ai — Simulator Bisnis UMKM</span>
+    <div class="proto-bar-actions">
+      <span class="proto-pill" id="aiKeyBtn">AI: koneksi melalui backend</span>
+      <button class="proto-pill" id="toggleAuthBtn" onclick="toggleAuth()">Status: Belum Login (Klik untuk Login)</button>
+      <button class="proto-pill" onclick="go('landing')">Landing</button>
+      <button class="proto-pill" onclick="go('q1')">Mulai Alur</button>
+      <button class="proto-pill" onclick="go('ws-biz')">Workspace</button>
+      <button class="proto-pill" onclick="go('sim')">Simulasi</button>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <button class="brand" onclick="go('landing')">
+        <span class="brand-mark" aria-hidden="true"><img src="./logo-simubiz.png" alt=""></span>
+        <span class="brand-word"><span class="b1">Simu</span><span class="b2">Biz</span><span class="b3">.ai</span></span>
+      </button>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <button class="nav-link active" data-nav="landing" onclick="go('landing')">Home</button>
+        <button class="nav-link" data-nav="ws-biz" onclick="go('ws-biz')">My Project</button>
+        <button class="nav-link" data-nav="q1" onclick="go('q1')">New</button>
+        <button class="nav-link" data-nav="help" onclick="go('help')">Help</button>
+        <button class="nav-link" data-nav="faq" onclick="go('faq')">FAQ</button>
+      </nav>
+
+      <div class="nav-right" id="navRight"></div>
+    </div>
+  </header>
+
+  <!-- ==================== 1. LANDING ==================== -->
+  <main id="view-landing" class="view active">
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Perencanaan &amp; Simulasi Toko UMKM
+        </div>
+        <h1 class="hero-title" aria-label="Rencanakan Usaha, Uji Risiko Sebelum Keluar Modal.">
+          <span aria-hidden="true">
+            <span class="hero-line">Rencanakan Usaha,</span>
+            <span class="hero-line"><span class="hero-swap" id="heroSwap">Uji Risiko</span></span>
+            <span class="hero-line">Sebelum Keluar Modal.</span>
+          </span>
+        </h1>
+        <p class="hero-sub">
+          Asisten AI yang membantu riset harga pasar, menghitung HPP, dan menjalankan simulasi toko jam demi jam sebelum kamu benar-benar membuka usaha.
+        </p>
+        <div class="hero-actions" id="heroCtaGroup"></div>
+        <p class="hero-meta" id="heroMetaText">Gratis dicoba untuk perencanaan UMKM • Tanpa kartu kredit</p>
+      </div>
+
+      <div class="hero-stage" id="heroStage">
+        <div class="stage-3d-wrap">
+          <canvas id="heroCanvas" aria-label="Pratinjau Simulasi Warung Kopi Senja"></canvas>
+          <span class="stage-3d-hint">Kawasan usaha • Pixel 2D</span>
+        </div>
+        <div class="hero-stage-bar">
+          <span id="heroStageLabel">Pratinjau: Warung Kopi Senja</span>
+          <button class="btn-secondary" style="min-height: 36px; padding: 6px 14px; font-size: 12px;" onclick="go('sim')">Buka Simulasi</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="story-section" id="caraKerja">
+      <div class="story-track">
+        <svg class="story-line-svg" viewBox="0 0 24 800" preserveAspectRatio="none" aria-hidden="true">
+          <path id="storyBrushPath" d="M12 0 C 18 180, 6 380, 12 560 C 16 680, 10 740, 12 800" fill="none" stroke="#B84220" stroke-width="3" stroke-linecap="round" />
+        </svg>
+
+        <button type="button" class="story-step active" data-step="0" onclick="setStoryStep(0)">
+          <h2 class="story-step-title">Tentukan Ide Bisnis</h2>
+          <p class="story-step-desc">Belum punya ide atau sudah punya konsep usaha? AI memetakan peluang jualan yang masuk akal sesuai modal awal dan kondisi daerahmu.</p>
+        </button>
+
+        <button type="button" class="story-step" data-step="1" onclick="setStoryStep(1)">
+          <h2 class="story-step-title">Cari Riset Harga Pasar</h2>
+          <p class="story-step-desc">Agen AI mengumpulkan estimasi harga bahan baku, sewa tempat, dan harga jual kompetitor agar perhitungan HPP tidak sekadar menebak.</p>
+        </button>
+
+        <button type="button" class="story-step" data-step="2" onclick="setStoryStep(2)">
+          <h2 class="story-step-title">Tentukan Keputusan Mu</h2>
+          <p class="story-step-desc">Data dari hasil obrolan langsung muncul sebagai prediksi di formulir, tekan Tab untuk konfirmasi tanpa mengetik ulang.</p>
+        </button>
+
+        <button type="button" class="story-step" data-step="3" onclick="setStoryStep(3)">
+          <h2 class="story-step-title">Jalankan Simulasi</h2>
+          <p class="story-step-desc">Atur jam buka, stok, dan modal harian. Amati alur pembeli di usahamu secara perlahan, tinjau ringkasan tiap hari, lalu tekan Lanjutkan.</p>
+        </button>
+      </div>
+
+      <div class="story-sticky">
+        <div class="preview-pane active" data-pane="0">
+          <div class="preview-head">Eksplorasi Peluang Usaha</div>
+          <p class="preview-sub">Contoh rekomendasi AI berdasarkan modal awal Rp 4.500.000.</p>
+          <div class="preview-list">
+            <div class="preview-row"><span>Booth Kopi Susu &amp; Toast</span><strong class="mono">Margin ~48%</strong></div>
+            <div class="preview-row"><span>Laundry Express Area Kos</span><strong class="mono">Margin ~42%</strong></div>
+            <div class="preview-row"><span>Jasa Desain &amp; Cetak UMKM</span><strong class="mono">Margin ~61%</strong></div>
+          </div>
+        </div>
+
+        <div class="preview-pane" data-pane="1">
+          <div class="preview-head">Riset Harga Bahan &amp; Pasar</div>
+          <p class="preview-sub">Ringkasan biaya produksi per porsi yang diriset otomatis.</p>
+          <div class="preview-list">
+            <div class="preview-row"><span>Biji Kopi &amp; Susu Segar</span><strong class="mono">Rp 7.400 / cup</strong></div>
+            <div class="preview-row"><span>Kemasan &amp; Es Batu</span><strong class="mono">Rp 1.900 / cup</strong></div>
+            <div class="preview-row"><span>Harga Jual Rata-rata Kompetitor</span><strong class="mono">Rp 18.000 / cup</strong></div>
+          </div>
+        </div>
+
+        <div class="preview-pane" data-pane="2">
+          <div class="preview-head">Konfirmasi Cepat (Tab)</div>
+          <p class="preview-sub">Prediksi dari obrolan AI otomatis mengisi formulir simulasi.</p>
+          <div class="preview-list">
+            <div class="preview-row"><span>Modal Awal</span><strong class="mono">Rp 4.500.000 [Tab ↹]</strong></div>
+            <div class="preview-row"><span>Jam Operasional</span><strong class="mono">08:00 - 21:00 [Tab ↹]</strong></div>
+            <div class="preview-row"><span>Stok Harian</span><strong class="mono">65 cup [Tab ↹]</strong></div>
+          </div>
+        </div>
+
+        <div class="preview-pane" data-pane="3">
+          <div class="preview-head">Proyeksi Simulasi Harian</div>
+          <p class="preview-sub">Pantau kas, pembeli, dan evaluasi akhir hari sebelum lanjut ke hari berikutnya.</p>
+          <div class="preview-list">
+            <div class="preview-row"><span>Hari ke-1 (Cerah)</span><strong class="mono">54 pembeli • +Rp 972.000</strong></div>
+            <div class="preview-row"><span>Hari ke-14 (Hujan Sore)</span><strong class="mono">38 pembeli • +Rp 684.000</strong></div>
+            <div class="preview-row"><span>Proyeksi Bulan ke-1</span><strong class="mono">Saldo Rp 11.420.000</strong></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center;">
+          <span class="mono" style="font-size: 12px; color: var(--text-secondary);" id="storyCounter">Tahap 1 dari 4</span>
+          <button class="btn-secondary" style="min-height: 38px; padding: 8px 16px; font-size: 13px;" onclick="nextStoryStep()">Tahap Berikutnya</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-band">
+      <div class="closing-card">
+        <h2 id="closingHeading">Siap menguji rencana usahamu tanpa risiko modal?</h2>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn-primary" id="closingCtaBtn" onclick="handleHeroStart()">Mulai Sekarang</button>
+          <button class="btn-secondary" onclick="smoothScrollToTop()">Ke Atas</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <strong>SimuBiz.ai — Tim Tech League GDGoC IPB</strong>
+        <span>Asisten AI &amp; Simulator Bisnis UMKM</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== 2. QUESTION 1 ==================== -->
+  <section id="view-q1" class="view">
+    <div class="split-stage">
+      <div class="split-left">
+        <div class="split-brush-bar"><div class="split-brush-fill" style="height: 33%;"></div></div>
+        <div class="stage-header">
+          <h1 class="stage-title">Sudah Punya Ide?</h1>
+          <p class="stage-sub">Arahkan kursor atau fokus ke salah satu pilihan untuk melihat alur yang akan kamu jalani.</p>
+        </div>
+
+        <div class="choice-grid-2">
+          <button class="choice-card" onmouseenter="previewQ1('belum')" onfocus="previewQ1('belum')" onclick="go('q2')">
+            <div class="choice-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="choice-title">Belum!</div>
+            <div class="choice-note">Masih mencari ide usaha yang cocok dengan modal awal.</div>
+          </button>
+
+          <button class="choice-card" onmouseenter="previewQ1('sudah')" onfocus="previewQ1('sudah')" onclick="go('q-data')">
+            <div class="choice-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/></svg>
+            </div>
+            <div class="choice-title">Ya Sudah!</div>
+            <div class="choice-note">Sudah punya rencana bisnis atau usaha yang sedang berjalan.</div>
+          </button>
+        </div>
+
+        <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+      </div>
+
+      <aside class="split-preview" id="q1PreviewCard">
+        <div class="preview-head" id="q1PrevTitle">Jalur Eksplorasi Ide AI</div>
+        <p class="preview-sub" id="q1PrevSub">Cocok jika kamu ingin AI merekomendasikan 3 opsi usaha sesuai modal dan lokasi.</p>
+        <div class="preview-list" id="q1PrevList">
+          <div class="preview-row"><span>1. Pilih bidang yang diminati</span><strong class="mono">6 Kategori</strong></div>
+          <div class="preview-row"><span>2. Konsul modal &amp; risiko</span><strong class="mono">Chat AI</strong></div>
+          <div class="preview-row"><span>3. Uji di simulasi</span><strong class="mono">Proyeksi 1 Tahun</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 3a. QUESTION 2 ==================== -->
+  <section id="view-q2" class="view">
+    <div class="center-stage">
+      <div class="stage-header">
+        <h1 class="stage-title">Mau Mencari Ide Bisnis/Usaha?</h1>
+        <p class="stage-sub">AI dapat membantu memetakan peluang usaha sesuai modal dan kemampuanmu.</p>
+      </div>
+
+      <div class="choice-grid-2">
+        <button class="choice-card" onclick="go('q1')">
+          <div class="choice-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 18 9 12 15 6"/></svg>
+          </div>
+          <div class="choice-title">Tidak!</div>
+          <div class="choice-note">Kembali ke pertanyaan sebelumnya.</div>
+        </button>
+
+        <button class="choice-card" onclick="go('q3')">
+          <div class="choice-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="choice-title">Ya!</div>
+          <div class="choice-note">Eksplorasi kategori usaha bersama asisten AI.</div>
+        </button>
+      </div>
+
+      <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+    </div>
+  </section>
+
+  <!-- ==================== 3b. QUESTION 3: KATEGORI ==================== -->
+  <section id="view-q3" class="view">
+    <div class="split-stage">
+      <div class="split-left">
+        <div class="split-brush-bar"><div class="split-brush-fill" style="height: 75%;"></div></div>
+        <div class="stage-header">
+          <h1 class="stage-title">Mau ide jualan apa?</h1>
+          <p class="stage-sub">Sorot bidang usaha untuk melihat estimasi modal &amp; margin sebelum memulai konsultasi.</p>
+        </div>
+
+        <div style="margin-bottom: 22px">
+          <span class="field-label">Bentuk tempat usaha</span>
+          <div class="biz-type-switch">
+            <button type="button" class="biz-type-btn active" data-business-type="gerobak" onclick="selectBusinessType('gerobak')">
+              <strong>Gerobak</strong><span>Usaha kecil di pinggir jalan</span>
+            </button>
+            <button type="button" class="biz-type-btn" data-business-type="ruko" onclick="selectBusinessType('ruko')">
+              <strong>Ruko / Toko</strong><span>Tempat usaha dengan ruang toko</span>
+            </button>
+          </div>
+        </div>
+        <div class="category-grid">
+          <button class="cat-card" onmouseenter="previewCategory('Kuliner & Minuman')" onfocus="previewCategory('Kuliner & Minuman')" onclick="selectCategory('Kuliner & Minuman')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></div>
+            <span class="cat-name">Kuliner &amp; Minuman</span>
+          </button>
+          <button class="cat-card" onmouseenter="previewCategory('Fashion & Aksesoris')" onfocus="previewCategory('Fashion & Aksesoris')" onclick="selectCategory('Fashion & Aksesoris')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/></svg></div>
+            <span class="cat-name">Fashion &amp; Aksesoris</span>
+          </button>
+          <button class="cat-card" onmouseenter="previewCategory('Jasa & Kreatif')" onfocus="previewCategory('Jasa & Kreatif')" onclick="selectCategory('Jasa & Kreatif')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+            <span class="cat-name">Jasa &amp; Kreatif</span>
+          </button>
+          <button class="cat-card" onmouseenter="previewCategory('Toko Kelontong & Retail')" onfocus="previewCategory('Toko Kelontong & Retail')" onclick="selectCategory('Toko Kelontong & Retail')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+            <span class="cat-name">Toko Kelontong &amp; Retail</span>
+          </button>
+          <button class="cat-card" onmouseenter="previewCategory('Agribisnis & Pangan')" onfocus="previewCategory('Agribisnis & Pangan')" onclick="selectCategory('Agribisnis & Pangan')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/></svg></div>
+            <span class="cat-name">Agribisnis &amp; Pangan</span>
+          </button>
+          <button class="cat-card" onmouseenter="previewCategory('Produk Digital & Online')" onfocus="previewCategory('Produk Digital & Online')" onclick="selectCategory('Produk Digital & Online')">
+            <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg></div>
+            <span class="cat-name">Produk Digital &amp; Online</span>
+          </button>
+        </div>
+
+        <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+      </div>
+
+      <aside class="split-preview">
+        <div class="preview-head" id="catPrevTitle">Kuliner &amp; Minuman</div>
+        <p class="preview-sub" id="catPrevSub">Perputaran kas harian cepat dengan permintaan stabil di area kampus dan perkantoran.</p>
+        <div class="preview-list">
+          <div class="preview-row"><span>Estimasi Modal Awal</span><strong class="mono" id="catPrevModal">Rp 3,5 jt - 6 jt</strong></div>
+          <div class="preview-row"><span>Rata-rata Margin Kotor</span><strong class="mono" id="catPrevMargin">42% - 55%</strong></div>
+          <div class="preview-row"><span>Contoh Konsep</span><strong id="catPrevExample">Booth Kopi &amp; Toast</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 3c. SUDAH PUNYA DATA? ==================== -->
+  <section id="view-q-data" class="view">
+    <div class="center-stage">
+      <div class="stage-header">
+        <h1 class="stage-title">Sudah Punya Data Usaha?</h1>
+        <p class="stage-sub">Jika belum lengkap, diskusikan dulu dengan AI agar prediksi data otomatis terisi di formulir.</p>
+      </div>
+
+      <div class="choice-grid-2">
+        <button class="choice-card" onclick="go('ws-biz')">
+          <div class="choice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="choice-title">Belum, Konsul AI Dulu</div>
+          <div class="choice-note">Bahas modal, target pelanggan, dan biarkan AI memprediksi datanya.</div>
+        </button>
+
+        <button class="choice-card" onclick="go('form')">
+          <div class="choice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <div class="choice-title">Ya, Sudah Punya Data</div>
+          <div class="choice-note">Langsung isi formulir parameter simulasi.</div>
+        </button>
+      </div>
+
+      <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+    </div>
+  </section>
+
+  <!-- ==================== 4a. WORKSPACE: AYO CARI IDE ==================== -->
+  <section id="view-ws-idea" class="view">
+    <div class="workspace-shell">
+      <aside class="ws-sidebar">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:14px;">Recent Chat</strong>
+          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">New +</button>
+        </div>
+        <div>
+          <div class="ws-group-title">Usaha</div>
+          <button class="ws-chat-item" onclick="switchProject('Warung Kopi Senja', 4500000, 65, 18000, 520000); go('ws-biz')">Warung Kopi Senja</button>
+        </div>
+        <div>
+          <div class="ws-group-title">Ide</div>
+          <button class="ws-chat-item active" id="ideaChatSidebarItem">Eksplorasi: Kuliner</button>
+        </div>
+      </aside>
+
+      <div class="ws-main">
+        <canvas class="ws-snow-canvas" id="snowIdea" aria-hidden="true"></canvas>
+        <div class="ws-content-wrap">
+          <div class="ws-header-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+              <button class="btn-secondary" style="min-height: 38px; padding:7px 14px; font-size:12px;" onclick="toggleSnowEffect()">Efek Salju</button>
+            </div>
+            <button class="btn-primary" style="min-height: 40px; padding:8px 18px;" onclick="go('form')">Siap Simulasi</button>
+          </div>
+
+          <div class="ws-scroll-area">
+            <div>
+              <h1 class="stage-title" style="margin-bottom:4px;">Ayo cari ide!</h1>
+              <p class="stage-sub" id="ideaContextLabel" style="margin-bottom:12px;">Kategori dipilih: Kuliner &amp; Minuman</p>
+            </div>
+
+            <div class="shortcut-grid">
+              <button class="shortcut-card" onclick="sendMockChat('idea', 'Bantu aku cari ide modal di bawah Rp 5 juta')">Bantu cari ide modal kecil</button>
+              <button class="shortcut-card" onclick="sendMockChat('idea', 'Rekomendasi menu terlaris 2026')">Rekomendasi menu 2026</button>
+              <button class="shortcut-card" onclick="sendMockChat('idea', 'Bandingkan risiko & margin keuntungan')">Bandingkan margin</button>
+              <button class="shortcut-card" onclick="sendMockChat('idea', 'Pilih lokasi strategis dekat kampus')">Lokasi strategis</button>
+            </div>
+
+            <div class="chat-stream" id="ideaChatStream">
+              <div class="msg ai">Halo! Ceritakan berapa modal awal yang kamu punya dan area jualanmu, nanti saya siapkan 3 opsi usaha beserta untung-ruginya.</div>
+            </div>
+          </div>
+
+          <div class="composer-wrap">
+            <svg class="composer-snow-cap" viewBox="0 0 760 16" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 16 C 35 6, 85 11, 130 5 C 185 0, 235 10, 290 4 C 350 -1, 410 11, 470 5 C 530 0, 585 10, 645 4 C 695 0, 730 7, 760 16 Z" fill="#FFFFFF" stroke="#E3E6DC" stroke-width="1" />
+            </svg>
+            <svg class="composer-holly" width="34" height="22" viewBox="0 0 34 22" fill="none" aria-hidden="true">
+              <path d="M14 12 C 6 12, 2 7, 3 3 C 8 3, 12 6, 14 12 Z" fill="#2F402E" />
+              <path d="M15 12 C 19 5, 27 3, 31 6 C 28 11, 22 14, 15 12 Z" fill="#4B5E49" />
+              <circle cx="14" cy="13" r="3" fill="#B84220" />
+              <circle cx="19" cy="15" r="2.6" fill="#C84E2B" />
+              <circle cx="11" cy="16" r="2.3" fill="#9E3618" />
+            </svg>
+            <svg class="composer-star" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2 L14.4 9.2 L22 12 L14.4 14.8 L12 22 L9.6 14.8 L2 12 L9.6 9.2 Z" fill="#D4A359" stroke="#B58338" stroke-width="1" />
+            </svg>
+            <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat('idea')">
+              <input id="ideaInput" type="text" aria-label="Pesan eksplorasi ide" placeholder="Ketik pesan (misal: Modal saya 4 juta di area kampus)" />
+              <div class="composer-footer">
+                <div class="composer-meta">
+                  <span class="mono" style="background:var(--bg-surface); padding:3px 9px; border-radius:999px;">SimuBiz Agent</span>
+                  <span>Mode Eksplorasi Ide</span>
+                </div>
+                <button type="submit" class="composer-send" aria-label="Kirim pesan">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4b. WORKSPACE: BISNIS ==================== -->
+  <section id="view-ws-biz" class="view">
+    <div class="workspace-shell">
+      <aside class="ws-sidebar">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:14px;">Recent Chat</strong>
+          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">New +</button>
+        </div>
+        <div>
+          <div class="ws-group-title">Usaha</div>
+          <button class="ws-chat-item active" data-proj="Warung Kopi Senja" onclick="switchProject('Warung Kopi Senja', 4500000, 65, 18000, 520000, this)">Warung Kopi Senja</button>
+          <button class="ws-chat-item" data-proj="Laundry Kilat IPB" onclick="switchProject('Laundry Kilat IPB', 7500000, 45, 22000, 420000, this)">Laundry Kilat IPB</button>
+        </div>
+        <div>
+          <div class="ws-group-title">Ide</div>
+          <button class="ws-chat-item" data-proj="Riset Matcha Booth" onclick="switchProject('Riset Matcha Booth', 3800000, 55, 20000, 460000, this)">Riset Matcha Booth</button>
+        </div>
+      </aside>
+
+      <div class="ws-main">
+        <canvas class="ws-snow-canvas" id="snowBiz" aria-hidden="true"></canvas>
+        <div class="ws-content-wrap">
+          <div class="ws-header-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+              <button class="btn-secondary" style="min-height: 38px; padding:7px 14px; font-size:12px;" onclick="toggleSnowEffect()">Efek Salju</button>
+            </div>
+            <button class="btn-primary" style="min-height: 40px; padding:8px 18px;" onclick="go('form')">Masukan Data &amp; Simulasi</button>
+          </div>
+
+          <div class="ws-scroll-area">
+            <div>
+              <h1 class="stage-title" id="wsBizTitle" style="margin-bottom:4px;">Halo Warung Kopi Senja!</h1>
+              <p class="stage-sub" style="margin-bottom:12px;">Hasil obrolan otomatis mengisi prediksi samar di formulir simulasi.</p>
+            </div>
+
+            <div class="shortcut-grid">
+              <button class="shortcut-card" onclick="sendMockChat('biz', 'Riset harga pasar kopi susu sekitar kampus')">Riset Harga Pasar</button>
+              <button class="shortcut-card" onclick="sendMockChat('biz', 'Hitung estimasi modal & HPP harian')">Rencana Modal &amp; HPP</button>
+              <button class="shortcut-card" onclick="sendMockChat('biz', 'Minta persetujuan paket bahan baku terbaik')">Persetujuan Aksi (HITL)</button>
+              <button class="shortcut-card" style="background: var(--terracotta-tint); color: var(--terracotta-text);" onclick="go('form')">Jalankan Simulasi</button>
+            </div>
+
+            <div class="chat-stream" id="bizChatStream">
+              <div class="msg ai">Selamat datang kembali! Berdasarkan rencana awalmu, estimasi modal Rp 4.500.000 dengan jam buka 08:00–21:00. Mau kita sesuaikan dulu atau langsung masuk ke formulir simulasi?</div>
+            </div>
+          </div>
+
+          <div class="composer-wrap">
+            <svg class="composer-snow-cap" viewBox="0 0 760 16" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 16 C 35 6, 85 11, 130 5 C 185 0, 235 10, 290 4 C 350 -1, 410 11, 470 5 C 530 0, 585 10, 645 4 C 695 0, 730 7, 760 16 Z" fill="#FFFFFF" stroke="#E3E6DC" stroke-width="1" />
+            </svg>
+            <svg class="composer-holly" width="34" height="22" viewBox="0 0 34 22" fill="none" aria-hidden="true">
+              <path d="M14 12 C 6 12, 2 7, 3 3 C 8 3, 12 6, 14 12 Z" fill="#2F402E" />
+              <path d="M15 12 C 19 5, 27 3, 31 6 C 28 11, 22 14, 15 12 Z" fill="#4B5E49" />
+              <circle cx="14" cy="13" r="3" fill="#B84220" />
+              <circle cx="19" cy="15" r="2.6" fill="#C84E2B" />
+              <circle cx="11" cy="16" r="2.3" fill="#9E3618" />
+            </svg>
+            <svg class="composer-star" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2 L14.4 9.2 L22 12 L14.4 14.8 L12 22 L9.6 14.8 L2 12 L9.6 9.2 Z" fill="#D4A359" stroke="#B58338" stroke-width="1" />
+            </svg>
+            <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat('biz')">
+              <input id="bizInput" type="text" aria-label="Pesan konsultasi bisnis" placeholder="Ketik pesan (misal: Modal saya naik jadi 5 juta)" />
+              <div class="composer-footer">
+                <div class="composer-meta">
+                  <span class="mono" style="background:var(--bg-surface); padding:3px 9px; border-radius:999px;">SimuBiz Agent</span>
+                  <span>Sinkronisasi Prediksi Tab Aktif</span>
+                </div>
+                <button type="submit" class="composer-send" aria-label="Kirim pesan">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. FORM DATA SIMULASI ==================== -->
+  <section id="view-form" class="view">
+    <div class="split-stage">
+      <div class="split-left">
+        <div class="split-brush-bar"><div class="split-brush-fill" id="formProgressFill" style="height: 15%;"></div></div>
+        <div class="stage-header">
+          <h1 class="stage-title">Masukan Data untuk Simulasi</h1>
+          <p class="stage-sub">Tekan <span class="mono" style="background: var(--bg-surface); padding: 2px 6px; border-radius: 5px;">Tab</span> pada kolom untuk mengonfirmasi prediksi AI dari sesi chat.</p>
+        </div>
+
+        <div class="form-card">
+          <div class="form-banner"><span><strong>Contoh data simulasi (dummy).</strong> Ubah semua nilai sesuai asumsi yang ingin diuji. Hasil bukan prediksi pasar.</span></div>
+          <div style="margin: 14px 0;">
+            <h2 class="preview-head">Belum punya ide usaha?</h2>
+            <p class="preview-sub">Ceritakan minat dan sumber daya yang kamu punya. Pencocokan ini memakai tiga pola awal di katalog, bukan data permintaan pasar.</p>
+            <div class="form-grid">
+              <div class="field-group full"><label class="field-label" for="fInterests">Minat atau keterampilan (pisahkan dengan koma)</label><input class="ghost-input" id="fInterests" value="memasak, produksi" placeholder="contoh: memasak, jualan online" /></div>
+              <div class="field-group full"><label class="field-label" for="fResources">Peralatan/tempat yang sudah ada (pisahkan dengan koma)</label><input class="ghost-input" id="fResources" value="alat masak dasar, akses dapur" placeholder="contoh: alat masak, dapur, pemasok" /></div>
+              <div class="field-group"><label class="field-label" for="fAvailableHours">Waktu tersedia per hari (jam)</label><input class="ghost-input mono" id="fAvailableHours" type="number" min="0" max="24" value="4" /></div>
+            </div>
+            <button class="btn-secondary" type="button" onclick="matchIdeaPatterns()">Cocokkan pola usaha</button>
+            <div id="mvpIdeas" class="preview-list" hidden style="margin-top:14px;" aria-live="polite"></div>
+          </div>
+          <div class="form-grid">
+            <div class="field-group full"><label class="field-label" for="fBizName">Nama/ide usaha</label><input class="ghost-input" id="fBizName" value="Camilan pre-order" maxlength="80" /></div>
+            <div class="field-group"><label class="field-label" for="fCapital">Modal tersedia (Rp)</label><input class="ghost-input mono" id="fCapital" type="number" min="0" value="3000000" /></div>
+            <div class="field-group"><label class="field-label" for="fStartupCost">Biaya awal (Rp)</label><input class="ghost-input mono" id="fStartupCost" type="number" min="0" value="500000" /></div>
+            <div class="field-group"><label class="field-label" for="fPrice">Harga jual per unit (Rp)</label><input class="ghost-input mono" id="fPrice" type="number" min="1" value="10000" /></div>
+            <div class="field-group"><label class="field-label" for="fUnitCost">Biaya variabel per unit (Rp)</label><input class="ghost-input mono" id="fUnitCost" type="number" min="0" value="6000" /></div>
+            <div class="field-group"><label class="field-label" for="fFixedMonthly">Biaya tetap bulanan (Rp)</label><input class="ghost-input mono" id="fFixedMonthly" type="number" min="0" value="300000" /></div>
+            <div class="field-group"><label class="field-label" for="fDaysOpen">Hari operasional per bulan</label><input class="ghost-input mono" id="fDaysOpen" type="number" min="1" max="31" value="20" /></div>
+            <div class="field-group"><label class="field-label" for="fCapacity">Kapasitas per hari (unit)</label><input class="ghost-input mono" id="fCapacity" type="number" min="1" value="20" /></div>
+            <div class="field-group"><label class="field-label" for="fScenarioLow">Penjualan rendah (unit/hari)</label><input class="ghost-input mono" id="fScenarioLow" type="number" min="0" value="5" /></div>
+            <div class="field-group"><label class="field-label" for="fScenarioBase">Penjualan sedang (unit/hari)</label><input class="ghost-input mono" id="fScenarioBase" type="number" min="0" value="10" /></div>
+            <div class="field-group"><label class="field-label" for="fScenarioHigh">Penjualan tinggi (unit/hari)</label><input class="ghost-input mono" id="fScenarioHigh" type="number" min="0" value="15" /></div>
+          </div>
+          <button class="btn-primary" type="button" onclick="reviewMvpSimulation()">Tinjau asumsi</button>
+          <div id="mvpReview" class="preview-list" hidden style="margin-top:18px;" aria-live="polite"></div>
+          <div id="mvpResults" class="preview-list" hidden style="margin-top:18px;" aria-live="polite"></div>
+          <div hidden aria-hidden="true">
+            <input id="fTarget" value="" /><input id="fHours" value="" />
+            <input id="fStock" value="20" /><input id="fDailyCap" value="0" />
+          </div>
+        </div>
+
+        <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+      </div>
+
+      <aside class="split-preview">
+        <div class="preview-head" id="bpTitle">Asumsi simulasi</div>
+        <p class="preview-sub">Hasil perhitungan akan tampil setelah asumsi ditinjau dan disetujui. Angka awal di formulir adalah data dummy.</p>
+        <div class="preview-list">
+          <div class="preview-row"><span>Status data</span><strong class="mono" id="bpStatus">Data contoh (dummy)</strong></div>
+          <div class="preview-row"><span>Perhitungan</span><strong class="mono" id="bpRev">Belum dijalankan</strong></div>
+          <div class="preview-row"><span>Hasil estimasi</span><strong class="mono" id="bpProfit">Menunggu persetujuan</strong></div>
+          <div class="preview-row"><span>Asumsi penjualan</span><strong class="mono" id="bpBep">Diisi pengguna</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== 6. SIMULASI 3D INTERAKTIF ==================== -->
+  <section id="view-sim" class="view">
+    <div class="sim-shell">
+      <div class="sim-stage">
+        <div class="sim-stage-top">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span class="sim-badge mono" id="simDayBadge">Hari ke-1 (08:00)</span>
+            <span class="sim-badge status-open" id="simStatusBadge">Toko Buka</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" id="simPlayBtn" onclick="toggleSimPlay()">Jeda</button>
+            <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" onclick="stepSimHour()">+1 Jam</button>
+            <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" onclick="resetSimulation()">Reset</button>
+            <button class="back-pill" style="min-height: 38px;" onclick="go('ws-biz')">Workspace</button>
+          </div>
+        </div>
+
+        <div class="stage-3d-wrap">
+          <canvas id="simCanvas" aria-label="Kanvas Simulasi Toko Interaktif"></canvas>
+          <span class="stage-3d-hint" id="sim3dHint">Kawasan usaha • Pixel 2D</span>
+          <div class="sim-3d-controls">
+            <button type="button" class="sim-3d-chip" id="chipModeGerobak" onclick="set3DAssetMode('gerobak')">Usaha Gerobak</button>
+            <button type="button" class="sim-3d-chip" id="chipModeRuko" onclick="set3DAssetMode('ruko')">Usaha Ruko</button>
+            <button type="button" class="sim-3d-chip" onclick="resetCamera3D()">Reset Kamera</button>
+          </div>
+        </div>
+
+        <!-- End-of-Day Pause & Continue Banner -->
+        <div class="eod-banner" id="eodBanner" role="status" aria-live="polite">
+          <div>
+            <div class="eod-summary-title" id="eodTitle">Ringkasan Hari ke-1 Selesai</div>
+            <div class="eod-summary-meta" id="eodMeta">0 pembeli dilayani • Omzet Rp 0 • Laba bersih Rp 0</div>
+          </div>
+          <button type="button" class="btn-primary" id="eodContinueBtn" onclick="continueNextDay()">Lanjutkan ke Hari ke-2</button>
+        </div>
+
+        <div class="sim-stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Kas Tersedia</div>
+            <div class="stat-val" id="statCash">Rp 4.500.000</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Omzet Hari Ini</div>
+            <div class="stat-val" id="statRev">Rp 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Pembeli Hari Ini</div>
+            <div class="stat-val" id="statBuyers">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Stok Tersisa</div>
+            <div class="stat-val" id="statStock">65</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-controls">
+        <div>
+          <h2 style="font-family: var(--font-display); font-size: 26px;" id="simBizHeading">Warung Kopi Senja</h2>
+          <p style="font-size: 13px; color: var(--text-secondary);">Kontrol operasional harian &amp; kecepatan simulasi.</p>
+        </div>
+
+        <div class="ctrl-grid">
+          <div>
+            <label class="field-label" for="ctrlOpen">Jam Buka (0–23)</label>
+            <input class="ctrl-input mono" id="ctrlOpen" type="number" min="0" max="22" value="8" />
+          </div>
+          <div>
+            <label class="field-label" for="ctrlClose">Jam Tutup (1–23)</label>
+            <input class="ctrl-input mono" id="ctrlClose" type="number" min="1" max="23" value="21" />
+          </div>
+          <div>
+            <label class="field-label" for="ctrlStock">Stok Harian</label>
+            <input class="ctrl-input mono" id="ctrlStock" type="number" min="1" value="65" />
+          </div>
+          <div>
+            <label class="field-label" for="ctrlPrice">Harga Jual (Rp)</label>
+            <input class="ctrl-input mono" id="ctrlPrice" type="number" min="1000" step="500" value="18000" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label class="field-label" for="ctrlDailyCap">Modal Operasional Harian (Rp)</label>
+            <input class="ctrl-input mono" id="ctrlDailyCap" type="number" min="0" step="10000" value="520000" />
+          </div>
+        </div>
+
+        <section class="agent-game-panel" aria-labelledby="agentGameHeading">
+          <span class="field-label" id="agentGameHeading">Rencana agen untuk dunia pixel</span>
+          <p class="preview-sub">Tulis tujuan operasional. Agen mengusulkan pengaturan; kamu bisa mengubahnya dan harus menyetujui sebelum simulasi dimulai.</p>
+          <input class="ctrl-input" id="agentGameGoal" type="text" maxlength="500" value="Atur hari usaha agar operasionalnya sesuai rencana saya." aria-label="Tujuan operasional game" />
+          <div class="agent-game-actions"><button class="btn-secondary" id="agentGamePlanBtn" type="button" onclick="requestPixelPlan()">Minta rencana agen</button></div>
+          <div id="agentGamePlan" aria-live="polite" hidden></div>
+        </section>
+
+        <div>
+          <label class="field-label" for="ctrlSpeed">Kecepatan Simulasi</label>
+          <select class="ctrl-input" id="ctrlSpeed" onchange="onSpeedChange()">
+            <option value="2200" selected>Santai (1 jam = 2,2 detik)</option>
+            <option value="1400">Normal (1 jam = 1,4 detik)</option>
+            <option value="700">Cepat (1 jam = 0,7 detik)</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="field-label">Proyeksi Cepat (Input Konsisten)</span>
+          <div class="skip-row">
+            <button class="btn-secondary" style="font-size: 13px; padding: 8px 12px;" onclick="skipSim(30)">Skip +30 Hari</button>
+            <button class="btn-primary" style="font-size: 13px; padding: 8px 12px;" onclick="skipSim(365)">Skip +1 Tahun</button>
+          </div>
+        </div>
+
+        <div class="sim-log" id="simLog" aria-live="polite">
+          <div>Hari 1 dimulai: Toko dibuka pukul 08:00 dengan 65 stok.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="corner-chat-fab" onclick="toggleCornerChat()" aria-expanded="false" id="cornerChatFab">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Tanya AI soal hari ini
+    </button>
+
+    <div class="corner-chat-box" id="cornerChatBox" role="dialog" aria-label="Asisten Simulasi AI">
+      <div class="corner-chat-head">
+        <span>Asisten Simulasi AI</span>
+        <button onclick="toggleCornerChat()" aria-label="Tutup chat AI" style="color: var(--linen); font-size: 18px; padding: 2px 6px;">✕</button>
+      </div>
+      <div class="corner-chat-body" id="cornerChatBody">
+        <div class="msg ai" style="max-width: 100%;">Ada yang ingin ditanyakan soal performa toko hari ini?</div>
+        <button class="quick-q" onclick="askSimAI('Kenapa pembeli di hari ini segitu?')">"Kenapa pembeli di hari ini segitu?"</button>
+        <button class="quick-q" onclick="askSimAI('Apakah stok harian perlu ditambah?')">"Apakah stok harian perlu ditambah?"</button>
+      </div>
+      <form class="corner-form" onsubmit="event.preventDefault(); sendCornerInput()">
+        <input id="cornerInput" type="text" aria-label="Tanya AI simulasi" placeholder="Tanya AI..." />
+        <button type="submit" class="btn-primary" style="min-height: 36px; padding: 6px 14px; font-size: 12px;">Kirim</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== 7. HELP ==================== -->
+  <section id="view-help" class="view">
+    <div class="center-stage">
+      <div class="stage-header">
+        <h1 class="stage-title">Panduan Penggunaan SimuBiz.ai</h1>
+        <p class="stage-sub">Empat langkah praktis merencanakan dan menguji usaha UMKM sebelum keluar modal nyata.</p>
+      </div>
+
+      <div class="docs-grid">
+        <div class="doc-card">
+          <h2>1. Mulai dari Ide atau Data</h2>
+          <p>Pilih alur "Belum Punya Ide" untuk eksplorasi kategori bersama AI, atau "Ya Sudah" jika kamu sudah punya konsep usaha dan angka modal.</p>
+        </div>
+        <div class="doc-card">
+          <h2>2. Konfirmasi Tab di Formulir</h2>
+          <p>Prediksi dari sesi chat AI otomatis muncul di formulir. Tekan <span class="mono">Tab</span> atau klik tombol konfirmasi untuk mengisi cepat.</p>
+        </div>
+        <div class="doc-card">
+          <h2>3. Amati Simulasi Harian</h2>
+          <p>Lihat pembeli datang, memesan, lalu pergi dari pagi hingga malam. Gunakan tombol Jeda atau +1 Jam kapan saja.</p>
+        </div>
+        <div class="doc-card">
+          <h2>4. Evaluasi &amp; Lanjutkan</h2>
+          <p>Setiap akhir hari simulasi berhenti otomatis agar kamu bisa membaca ringkasan laba rugi sebelum menekan tombol <strong>Lanjutkan ke Hari Berikutnya</strong>.</p>
+        </div>
+      </div>
+
+      <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+    </div>
+  </section>
+
+  <!-- ==================== 8. FAQ ==================== -->
+  <section id="view-faq" class="view">
+    <div class="center-stage">
+      <div class="stage-header">
+        <h1 class="stage-title">Pertanyaan yang Sering Diajukan</h1>
+        <p class="stage-sub">Jawaban singkat mengenai cara kerja simulasi, data modal, dan kontrol kecepatan.</p>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Apakah angka penjualan di simulasi memakai parameter yang saya isi?</summary>
+          <p>Ya. Modal awal, harga jual per unit, stok harian, jam buka-tutup, dan biaya operasional harian langsung memengaruhi omzet, laba bersih, dan proyeksi balik modal.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Kenapa simulasi berhenti di akhir hari?</summary>
+          <p>Supaya kamu punya waktu meninjau omzet, sisa stok, dan laba bersih harian sebelum memutuskan apakah ingin mengubah stok/jam buka atau menekan tombol Lanjutkan ke hari berikutnya.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bisakah kecepatan simulasi diperlambat atau dipercepat?</summary>
+          <p>Bisa. Pilih preset Santai (2,2 detik/jam), Normal (1,4 detik/jam), atau Cepat (0,7 detik/jam), atau gunakan tombol +1 Jam untuk inspeksi manual.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Bagaimana cara mengganti nama dan banner usaha?</summary>
+          <p>Isi Nama di Papan, Tulisan Banner, dan Warna Banner di panel simulasi. Papan usaha langsung berubah.</p>
+        </details>
+      </div>
+
+      <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
+    </div>
+  </section>
+
+  <script>
+    const state = {
+      loggedIn: false,
+      currentView: 'landing',
+      selectedCategory: 'Kuliner & Minuman',
+      bizName: 'Warung Kopi Senja',
+      initialCapital: 4500000,
+      price: 18000,
+      simRunning: false,
+      simEndedDay: false,
+      simDay: 1,
+      simHour: 8,
+      cash: 4500000,
+      revToday: 0,
+      buyersToday: 0,
+      stockLeft: 65,
+      simTimer: null,
+      storyStep: 0
+    };
+
+    const VIEW_ORDER = ['landing', 'q1', 'q2', 'q3', 'q-data', 'ws-idea', 'ws-biz', 'form', 'sim', 'help', 'faq'];
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lenisInstance = null;
+    let snowEnabled = true;
+
+    /* ==================== 3D DIORAMA ENGINE (THREE.JS + 2D FALLBACK) ==================== */
+    class Shop3DScene {
+      constructor(canvasId, interactive = false) {
+        this.canvas = document.getElementById(canvasId);
+        this.interactive = interactive;
+        this.hour = 10;
+        this.buyers = 4;
+        this.yaw = 0.62;
+        this.pitch = 0.36;
+        this.distance = 15.8;
+        this.isDragging = false;
+        this.lastX = 0;
+        this.lastY = 0;
+        this.threeReady = false;
+        this.customers = [];
+        this.clockTime = 0;
+        this.assetMode = this.interactive ? 'gerobak' : 'ruko';
+        this.rukoModel = null;
+        this.gerobakModel = null;
+        this.fallbackShopGroup = null;
+
+        if (!this.canvas) return;
+        this.init();
+      }
+
+      init() {
+        if (typeof THREE !== 'undefined') {
+          try {
+            this.initThree();
+            this.threeReady = true;
+            return;
+          } catch (_) {
+            this.threeReady = false;
+          }
+        } else {
+          window.addEventListener('three-ready', () => {
+            if (!this.threeReady) this.init();
+          }, { once: true });
+        }
+        this.drawFallback2D();
+      }
+
+      initThree() {
+        const w = this.canvas.parentElement?.clientWidth || 540;
+        const h = this.canvas.parentElement?.clientHeight || 340;
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(w, h, false);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0xE8ECE2);
+
+        this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+        this.updateCamera();
+
+        // Lights
+        this.hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0x8C826F, 0.85);
+        this.scene.add(this.hemiLight);
+
+        this.sunLight = new THREE.DirectionalLight(0xFFF4E0, 1.35);
+        this.sunLight.position.set(7, 11, 6);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(1024, 1024);
+        this.sunLight.shadow.camera.near = 1;
+        this.sunLight.shadow.camera.far = 28;
+        this.sunLight.shadow.camera.left = -7;
+        this.sunLight.shadow.camera.right = 7;
+        this.sunLight.shadow.camera.top = 7;
+        this.sunLight.shadow.camera.bottom = -7;
+        this.scene.add(this.sunLight);
+
+        this.lampLight = new THREE.PointLight(0xFFBE6B, 0, 8);
+        this.lampLight.position.set(-2.9, 3.1, 2.2);
+        this.scene.add(this.lampLight);
+
+        this.interiorLight = new THREE.PointLight(0xFFD08A, 0.4, 5);
+        this.interiorLight.position.set(0, 1.7, 0.3);
+        this.scene.add(this.interiorLight);
+
+        this.buildShopGeometry();
+        this.loadBlenderAssets();
+        this.bindEvents();
+        this.animate();
+      }
+
+      buildShopGeometry() {
+        const group = new THREE.Group();
+
+        // Ground base & sidewalk
+        const baseGeo = new THREE.BoxGeometry(8.6, 0.45, 7.2);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0xD6CEBA, roughness: 0.9 });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = -0.225;
+        base.receiveShadow = true;
+        group.add(base);
+
+        const deckGeo = new THREE.BoxGeometry(7.8, 0.14, 6.4);
+        const deckMat = new THREE.MeshStandardMaterial({ color: 0xEFEAE0, roughness: 0.85 });
+        const deck = new THREE.Mesh(deckGeo, deckMat);
+        deck.position.y = 0.07;
+        deck.receiveShadow = true;
+        group.add(deck);
+
+        this.fallbackShopGroup = new THREE.Group();
+        // Main Cafe Body (Editorial Sage) - kept as fallback until GLB loads
+        const bodyGeo = new THREE.BoxGeometry(4.4, 2.7, 3.4);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3E503C, roughness: 0.72 });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.set(0, 1.49, -0.7);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        this.fallbackShopGroup.add(body);
+
+        // Roof Trim & Upper Parapet
+        const roofGeo = new THREE.BoxGeometry(4.7, 0.32, 3.7);
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x243123, roughness: 0.65 });
+        const roof = new THREE.Mesh(roofGeo, roofMat);
+        roof.position.set(0, 2.98, -0.7);
+        roof.castShadow = true;
+        this.fallbackShopGroup.add(roof);
+
+        // Terracotta Signboard on Roof
+        const signGeo = new THREE.BoxGeometry(2.6, 0.62, 0.18);
+        const signMat = new THREE.MeshStandardMaterial({ color: 0xB84220, roughness: 0.55 });
+        const sign = new THREE.Mesh(signGeo, signMat);
+        sign.position.set(0, 3.45, 0.95);
+        sign.castShadow = true;
+        this.fallbackShopGroup.add(sign);
+
+        // Glowing Service Window
+        const winGeo = new THREE.BoxGeometry(2.8, 1.25, 0.14);
+        this.winMat = new THREE.MeshStandardMaterial({
+          color: 0xFFE8BF,
+          emissive: 0xFFB85C,
+          emissiveIntensity: 0.25,
+          roughness: 0.2
+        });
+        const win = new THREE.Mesh(winGeo, this.winMat);
+        win.position.set(-0.35, 1.65, 1.01);
+        this.fallbackShopGroup.add(win);
+
+        // Timber Counter Ledge
+        const counterGeo = new THREE.BoxGeometry(3.0, 0.14, 0.55);
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x8C5E3C, roughness: 0.7 });
+        const counter = new THREE.Mesh(counterGeo, woodMat);
+        counter.position.set(-0.35, 1.02, 1.22);
+        counter.castShadow = true;
+        this.fallbackShopGroup.add(counter);
+
+        // Espresso Machine Silhouette inside Window
+        const machGeo = new THREE.BoxGeometry(0.6, 0.48, 0.36);
+        const machMat = new THREE.MeshStandardMaterial({ color: 0x222624, metalness: 0.5, roughness: 0.4 });
+        const mach = new THREE.Mesh(machGeo, machMat);
+        mach.position.set(-0.9, 1.32, 0.9);
+        this.fallbackShopGroup.add(mach);
+
+        // Striped Awning (Alternating Terracotta & Linen)
+        const stripeCount = 7;
+        const stripeW = 3.2 / stripeCount;
+        for (let i = 0; i < stripeCount; i++) {
+          const sGeo = new THREE.BoxGeometry(stripeW - 0.01, 0.1, 1.15);
+          const sMat = new THREE.MeshStandardMaterial({
+            color: i % 2 === 0 ? 0xB84220 : 0xFAF8F3,
+            roughness: 0.75
+          });
+          const stripe = new THREE.Mesh(sGeo, sMat);
+          stripe.position.set(-1.95 + stripeW * (i + 0.5), 2.45, 1.48);
+          stripe.rotation.x = 0.28;
+          stripe.castShadow = true;
+          this.fallbackShopGroup.add(stripe);
+        }
+
+        // Side Door
+        const doorGeo = new THREE.BoxGeometry(0.9, 1.85, 0.14);
+        const door = new THREE.Mesh(doorGeo, woodMat);
+        door.position.set(1.5, 1.06, 1.01);
+        this.fallbackShopGroup.add(door);
+
+        // Menu Board on Side Wall
+        const menuGeo = new THREE.BoxGeometry(0.12, 1.1, 1.4);
+        const menuMat = new THREE.MeshStandardMaterial({ color: 0x1E261D, roughness: 0.8 });
+        const menu = new THREE.Mesh(menuGeo, menuMat);
+        menu.position.set(2.24, 1.75, -0.5);
+        this.fallbackShopGroup.add(menu);
+
+        group.add(this.fallbackShopGroup);
+
+        // Outdoor Bistro Tables & Stools
+        const tablePositions = [[-1.6, 2.3], [0.8, 2.35]];
+        tablePositions.forEach(([tx, tz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 10), machMat);
+          leg.position.set(tx, 0.49, tz);
+          leg.castShadow = true;
+          group.add(leg);
+
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 18), woodMat);
+          top.position.set(tx, 0.85, tz);
+          top.castShadow = true;
+          group.add(top);
+
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0xFAF8F3 }));
+          cup.position.set(tx + 0.1, 0.94, tz);
+          group.add(cup);
+
+          [-0.62, 0.62].forEach(dx => {
+            const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.46, 12), woodMat);
+            stool.position.set(tx + dx, 0.37, tz);
+            stool.castShadow = true;
+            group.add(stool);
+          });
+        });
+
+        // Potted Sage Shrubs
+        [[2.55, 1.4], [-2.55, 1.4]].forEach(([px, pz]) => {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.36, 12), signMat);
+          pot.position.set(px, 0.32, pz);
+          pot.castShadow = true;
+          group.add(pot);
+
+          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), new THREE.MeshStandardMaterial({ color: 0x55704F, roughness: 0.85 }));
+          bush.position.set(px, 0.72, pz);
+          bush.castShadow = true;
+          group.add(bush);
+        });
+
+        // Streetlamp
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 10), machMat);
+        pole.position.set(-3.1, 1.64, 2.2);
+        pole.castShadow = true;
+        group.add(pole);
+
+        this.lampBulbMat = new THREE.MeshStandardMaterial({
+          color: 0xFFF3D1,
+          emissive: 0xFFAE42,
+          emissiveIntensity: 0.2
+        });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), this.lampBulbMat);
+        bulb.position.set(-3.1, 3.22, 2.2);
+        group.add(bulb);
+
+        // Customer Pool (up to 8 animated 3D figures)
+        this.customerGroup = new THREE.Group();
+        const shirtColors = [0xB84220, 0x2B4C7E, 0x4E6E58, 0x8F5B34, 0x6A4C93, 0xC97A40, 0x355C7D, 0x7A3E48];
+        for (let i = 0; i < 8; i++) {
+          const person = new THREE.Group();
+          const bodyMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.2, 0.62, 12),
+            new THREE.MeshStandardMaterial({ color: shirtColors[i], roughness: 0.7 })
+          );
+          bodyMesh.position.y = 0.45;
+          bodyMesh.castShadow = true;
+          person.add(bodyMesh);
+
+          const headMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.15, 14, 14),
+            new THREE.MeshStandardMaterial({ color: 0xEAC09E, roughness: 0.6 })
+          );
+          headMesh.position.y = 0.92;
+          headMesh.castShadow = true;
+          person.add(headMesh);
+
+          person.userData = {
+            baseX: -2.4 + (i % 4) * 1.45,
+            baseZ: 1.7 + Math.floor(i / 4) * 0.95,
+            phase: i * 0.9
+          };
+          person.position.set(person.userData.baseX, 0.14, person.userData.baseZ);
+          person.visible = i < 3;
+          this.customerGroup.add(person);
+          this.customers.push(person);
+        }
+        group.add(this.customerGroup);
+
+        this.shopGroup = group;
+        this.scene.add(group);
+      }
+
+      bindEvents() {
+        const startDrag = (x, y) => {
+          this.isDragging = true;
+          this.lastX = x;
+          this.lastY = y;
+        };
+        const moveDrag = (x, y) => {
+          if (!this.isDragging) return;
+          const dx = x - this.lastX;
+          const dy = y - this.lastY;
+          this.lastX = x;
+          this.lastY = y;
+          this.yaw -= dx * 0.008;
+          this.pitch = Math.max(0.18, Math.min(1.15, this.pitch + dy * 0.006));
+          this.updateCamera();
+        };
+        const endDrag = () => { this.isDragging = false; };
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+          startDrag(e.clientX, e.clientY);
+          this.canvas.setPointerCapture?.(e.pointerId);
+        });
+        window.addEventListener('pointermove', (e) => moveDrag(e.clientX, e.clientY));
+        window.addEventListener('pointerup', endDrag);
+
+        if (this.interactive) {
+          this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            this.distance = Math.max(8, Math.min(20, this.distance + e.deltaY * 0.008));
+            this.updateCamera();
+          }, { passive: false });
+        }
+
+        window.addEventListener('resize', () => this.resize());
+      }
+
+      resize() {
+        if (!this.threeReady || !this.canvas) return;
+        const w = this.canvas.parentElement?.clientWidth || 540;
+        const h = this.canvas.parentElement?.clientHeight || 340;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+      }
+
+      loadBlenderAssets() {
+        if (typeof window.GLTFLoader === 'undefined') return;
+        const loader = new window.GLTFLoader();
+
+        const b64ToBuffer = (b64) => {
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes.buffer;
+        };
+
+        const fitModel = (root, targetHeight, targetX, targetZ) => {
+          root.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          const box = new THREE.Box3().setFromObject(root);
+          const size = box.getSize(new THREE.Vector3());
+          const scale = targetHeight / Math.max(size.y, 0.001);
+          root.scale.setScalar(scale);
+
+          const scaledBox = new THREE.Box3().setFromObject(root);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          root.position.x = targetX - center.x;
+          root.position.z = targetZ - center.z;
+          root.position.y = 0.14 - scaledBox.min.y;
+          return root;
+        };
+
+        const attachRuko = (gltf) => {
+          const root = gltf.scene;
+          root.traverse(obj => {
+            if (!obj.isMesh) return;
+            const paint = material => {
+              const m = material.clone();
+              const name = (m.name + ' ' + obj.name).toLowerCase();
+              if (/glass|kaca|window|jendela/.test(name)) {
+                m.color?.setHex(0x527e88);
+                m.roughness = 0.2;
+                m.metalness = 0.25;
+              } else if (m.color) {
+                const c = m.color;
+                if (Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)<0.09) {
+                  c.setHex(0xd4b88e);
+                  m.roughness = 0.8;
+                }
+              }
+              return m;
+            };
+            obj.material = Array.isArray(obj.material) ? obj.material.map(paint) : paint(obj.material);
+          });
+          root.rotation.y = -Math.PI / 2;
+          this.rukoModel = fitModel(root, 4.6, 0, -0.35);
+          this.shopGroup.add(this.rukoModel);
+          if (this.fallbackShopGroup) this.fallbackShopGroup.visible = false;
+          this.applyAssetMode();
+        };
+
+        const attachGerobak = (gltf) => {
+          const root = gltf.scene;
+          root.rotation.y = -0.35;
+          this.gerobakModel = fitModel(root, 2.1, 0, 0.25);
+          this.shopGroup.add(this.gerobakModel);
+          if (this.fallbackShopGroup) this.fallbackShopGroup.visible = false;
+          this.applyAssetMode();
+        };
+
+        const ruko = new THREE.Group();
+        const wall = new THREE.MeshStandardMaterial({ color: 0xe1c6a0, roughness: 0.85 });
+        const trim = new THREE.MeshStandardMaterial({ color: 0x85563d });
+        const glass = new THREE.MeshStandardMaterial({ color: 0x538493, roughness: 0.18, metalness: 0.3 });
+        const roof = new THREE.MeshStandardMaterial({ color: 0x79513d });
+        const box = (w,h,d,x,y,z,mat) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+          mesh.position.set(x,y,z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          ruko.add(mesh);
+        };
+        box(4.5,4.35,2.6,0,2.315,-0.35,wall);
+        box(4.7,0.18,2.8,0,4.55,-0.35,roof);
+        for (const y of [1.55,3.0]) box(4.62,0.13,2.72,0,y,-0.35,trim);
+        for (const y of [2.25,3.72]) {
+          for (const x of [-1.48,0,1.48]) {
+            box(1.13,0.94,0.09,x,y,0.99,trim);
+            box(0.99,0.79,0.1,x,y,1.04,glass);
+            box(0.045,0.8,0.12,x,y,1.1,trim);
+          }
+        }
+        box(3.75,1.32,0.1,0,0.82,1.0,trim);
+        for (const x of [-1.25,0,1.25]) box(1.12,1.17,0.12,x,0.82,1.06,glass);
+        box(0.04,0.34,0.08,0.43,0.8,1.15,trim);
+        box(4.55,0.13,0.85,0,1.53,1.22,roof);
+        this.rukoModel = ruko;
+        this.shopGroup.add(ruko);
+        if (this.fallbackShopGroup) this.fallbackShopGroup.visible = false;
+        this.applyAssetMode();
+
+        if (window.SIMUBIZ_GLB?.gerobak) {
+          loader.parse(b64ToBuffer(window.SIMUBIZ_GLB.gerobak), '', attachGerobak, () => {});
+        } else {
+          loader.load('./assets/gerobak-bakso.glb', attachGerobak, undefined, () => {});
+        }
+      }
+
+      applyAssetMode() {
+        const isGerobak = this.assetMode === 'gerobak';
+        if (this.rukoModel) {
+          this.rukoModel.visible = !isGerobak;
+        }
+        if (this.gerobakModel) {
+          this.gerobakModel.visible = isGerobak;
+        }
+        this.distance = isGerobak ? 11.2 : 15.8;
+        this.updateCamera();
+      }
+
+      setAssetMode(mode) {
+        this.assetMode = mode === 'ruko' ? 'ruko' : 'gerobak';
+        this.applyAssetMode();
+      }
+
+      resetCamera() {
+        this.yaw = 0.62;
+        this.pitch = 0.36;
+        this.distance = this.assetMode === 'gerobak' ? 11.2 : 15.8;
+        this.updateCamera();
+      }
+
+      updateCamera() {
+        if (!this.camera) return;
+        const targetY = this.assetMode === 'gerobak' ? 1.15 : 1.85;
+        const x = this.distance * Math.cos(this.pitch) * Math.sin(this.yaw);
+        const y = this.distance * Math.sin(this.pitch) + (this.assetMode === 'gerobak' ? 1.0 : 1.5);
+        const z = this.distance * Math.cos(this.pitch) * Math.cos(this.yaw);
+        this.camera.position.set(x, y, z);
+        this.camera.lookAt(0, targetY, 0.2);
+      }
+
+      updateState(hour, buyers) {
+        this.hour = hour;
+        this.buyers = buyers;
+        if (!this.threeReady) {
+          this.drawFallback2D();
+          return;
+        }
+
+        const isEvening = hour >= 18 || hour < 6;
+        const isDusk = hour >= 16 && hour < 18;
+        if (isEvening) {
+          this.scene.background.setHex(0x1E2822);
+          this.hemiLight.intensity = 0.42;
+          this.sunLight.intensity = 0.25;
+          this.lampLight.intensity = 2.6;
+          this.interiorLight.intensity = 1.6;
+          this.winMat.emissiveIntensity = 0.95;
+          this.lampBulbMat.emissiveIntensity = 1.2;
+        } else if (isDusk) {
+          this.scene.background.setHex(0xDFCBB7);
+          this.hemiLight.intensity = 0.72;
+          this.sunLight.intensity = 1.05;
+          this.lampLight.intensity = 1.0;
+          this.interiorLight.intensity = 0.8;
+          this.winMat.emissiveIntensity = 0.5;
+          this.lampBulbMat.emissiveIntensity = 0.6;
+        } else {
+          this.scene.background.setHex(0xE8ECE2);
+          this.hemiLight.intensity = 0.88;
+          this.sunLight.intensity = 1.35;
+          this.lampLight.intensity = 0;
+          this.interiorLight.intensity = 0.35;
+          this.winMat.emissiveIntensity = 0.2;
+          this.lampBulbMat.emissiveIntensity = 0.15;
+        }
+
+        const activeCount = Math.min(8, Math.max(1, Math.ceil((buyers % 24) / 3)));
+        this.customers.forEach((c, idx) => {
+          c.visible = idx < activeCount;
+        });
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        if (!this.threeReady) return;
+        this.clockTime += 0.025;
+
+        if (!this.interactive && !this.isDragging && !REDUCED_MOTION) {
+          this.yaw += 0.0022;
+          this.updateCamera();
+        }
+
+        if (!REDUCED_MOTION) {
+          this.customers.forEach((c) => {
+            if (!c.visible) return;
+            c.position.y = 0.14 + Math.abs(Math.sin(this.clockTime * 2.2 + c.userData.phase)) * 0.06;
+            c.position.x = c.userData.baseX + Math.sin(this.clockTime * 0.7 + c.userData.phase) * 0.12;
+          });
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      drawFallback2D() {
+        const ctx = this.canvas.getContext('2d');
+        if (!ctx) return;
+        const w = this.canvas.width = this.canvas.parentElement?.clientWidth || 540;
+        const h = this.canvas.height = this.canvas.parentElement?.clientHeight || 340;
+        const isEvening = this.hour >= 18;
+
+        ctx.fillStyle = isEvening ? '#222D24' : '#E8ECE2';
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h * 0.58;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 95);
+        ctx.lineTo(cx + 190, cy + 5);
+        ctx.lineTo(cx, cy + 105);
+        ctx.lineTo(cx - 190, cy + 5);
+        ctx.closePath();
+        ctx.fillStyle = '#FAF8F3';
+        ctx.fill();
+
+        ctx.fillStyle = '#3E503C';
+        ctx.beginPath();
+        ctx.moveTo(cx - 86, cy - 8);
+        ctx.lineTo(cx, cy + 36);
+        ctx.lineTo(cx, cy - 44);
+        ctx.lineTo(cx - 86, cy - 88);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#556B52';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 36);
+        ctx.lineTo(cx + 86, cy - 8);
+        ctx.lineTo(cx + 86, cy - 88);
+        ctx.lineTo(cx, cy - 44);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#B84220';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 122);
+        ctx.lineTo(cx + 96, cy - 84);
+        ctx.lineTo(cx, cy - 40);
+        ctx.lineTo(cx - 96, cy - 84);
+        ctx.closePath();
+        ctx.fill();
+
+        const count = Math.min(6, Math.max(1, (this.buyers % 6) + 1));
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = '#B84220';
+          ctx.beginPath();
+          ctx.arc(cx - 90 + i * 38, cy + 44 + (i % 2) * 14, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    let hero3D = null;
+    let sim3D = null;
+
+    function resetCamera3D() {
+      if (sim3D) sim3D.resetCamera();
+    }
+
+    function set3DAssetMode(mode) {
+      const normalized = mode === 'ruko' ? 'ruko' : 'gerobak';
+      state.businessType = normalized;
+      if (sim3D) sim3D.setAssetMode(normalized);
+      const map = { gerobak: 'chipModeGerobak', ruko: 'chipModeRuko' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.background = k === normalized ? 'var(--terracotta)' : '';
+        el.style.color = k === normalized ? '#FFFFFF' : '';
+      });
+    }
+
+    function selectBusinessType(type) {
+      const isRuko = type === 'ruko';
+      state.businessType = isRuko ? 'ruko' : 'gerobak';
+      document.querySelectorAll('[data-business-type]').forEach(button => {
+        const active = button.dataset.businessType === state.businessType;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      document.getElementById('typeBtnGerobak')?.classList.toggle('active', !isRuko);
+      document.getElementById('typeBtnRuko')?.classList.toggle('active', isRuko);
+
+      const presets = isRuko
+        ? { fBizName: 'Kafe & Ruko Senja', fCapital: '18500000', fTarget: 'Ruko 3 Lantai Area Strategis', fHours: '08:00 - 22:00', fStock: '120', fPrice: '22000', fDailyCap: '1150000' }
+        : { fBizName: 'Bakso Gerobak Senja', fCapital: '2500000', fTarget: 'Mahasiswa & Pekerja (Grobakan)', fHours: '10:00 - 21:00', fStock: '55', fPrice: '15000', fDailyCap: '340000' };
+
+      Object.entries(presets).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.ghost = val;
+        el.placeholder = val;
+        if (el.value) el.value = val;
+      });
+      updateFormBlueprint();
+      set3DAssetMode(state.businessType);
+    }
+
+    /* ==================== INIT & NAVIGATION ==================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!REDUCED_MOTION && typeof Lenis !== 'undefined') {
+        lenisInstance = new Lenis({
+          duration: 1.1,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true
+        });
+        function raf(time) {
+          lenisInstance.raf(time);
+          updateStoryOnScroll();
+          requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+      }
+
+      hero3D = null; // adegan pixel (pixel-scene.js) menggantikan 3D
+      sim3D = null;
+      state.businessType = 'gerobak';
+      set3DAssetMode('gerobak');
+      initWorkspaceSnow('snowIdea');
+      initWorkspaceSnow('snowBiz');
+      renderAuthUI();
+      updateApiKeyBadge();
+      updateFormBlueprint();
+    });
+
+    function smoothScrollToTop() {
+      if (lenisInstance) lenisInstance.scrollTo(0, { duration: 1.1 });
+      else window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    }
+
+    function renderAuthUI() {
+      const navRight = document.getElementById('navRight');
+      const heroCta = document.getElementById('heroCtaGroup');
+      const heroMeta = document.getElementById('heroMetaText');
+      const closingBtn = document.getElementById('closingCtaBtn');
+      const closingHead = document.getElementById('closingHeading');
+      const toggleBtn = document.getElementById('toggleAuthBtn');
+
+      if (state.loggedIn) {
+        toggleBtn.textContent = 'Status: Sudah Login (Klik untuk Logout)';
+        navRight.innerHTML = `<button class="avatar-btn" title="Akun Saya" aria-label="Profil Akun" onclick="go('ws-biz')">RA</button>`;
+        heroCta.innerHTML = `
+          <button class="btn-primary" onclick="go('ws-biz')">Lanjutkan Proyekmu</button>
+          <a href="#caraKerja" class="btn-secondary">Lihat Cara Kerja</a>
+        `;
+        heroMeta.textContent = `Terakhir dibuka: ${state.bizName} (Hari ke-${state.simDay})`;
+        closingHead.textContent = 'Lanjutkan progres rencana usahamu sekarang.';
+        closingBtn.textContent = 'Lanjutkan Proyekmu';
+      } else {
+        toggleBtn.textContent = 'Status: Belum Login (Klik untuk Login)';
+        navRight.innerHTML = `<button class="btn-secondary" style="min-height: 40px; padding: 8px 18px;" onclick="toggleAuth()">Login</button>`;
+        heroCta.innerHTML = `
+          <button class="btn-primary" onclick="go('q1')">Mulai Sekarang</button>
+          <a href="#caraKerja" class="btn-secondary">Lihat Cara Kerja</a>
+        `;
+        heroMeta.textContent = 'Gratis dicoba untuk perencanaan UMKM • Tanpa kartu kredit';
+        closingHead.textContent = 'Siap menguji rencana usahamu tanpa risiko modal?';
+        closingBtn.textContent = 'Mulai Sekarang';
+      }
+    }
+
+    function toggleAuth() {
+      state.loggedIn = !state.loggedIn;
+      renderAuthUI();
+    }
+
+    function toggleSnowEffect() {
+      snowEnabled = !snowEnabled;
+      document.querySelectorAll('.ws-main').forEach(el => el.classList.toggle('ws-no-snow', !snowEnabled));
+    }
+
+    function initWorkspaceSnow(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || REDUCED_MOTION) return;
+      const ctx = canvas.getContext('2d');
+      const flakes = Array.from({ length: 30 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 2 + 1,
+        vy: Math.random() * 0.0008 + 0.0004,
+        vx: (Math.random() - 0.5) * 0.0003,
+        a: Math.random() * 0.4 + 0.2
+      }));
+
+      function drawSnow() {
+        const w = canvas.width = canvas.offsetWidth || 800;
+        const h = canvas.height = canvas.offsetHeight || 600;
+        ctx.clearRect(0, 0, w, h);
+        if (snowEnabled && (state.currentView === 'ws-idea' || state.currentView === 'ws-biz')) {
+          flakes.forEach(f => {
+            f.y += f.vy;
+            f.x += f.vx;
+            if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+            if (f.x > 1) f.x = 0;
+            if (f.x < 0) f.x = 1;
+            ctx.fillStyle = `rgba(108, 118, 98, ${f.a * 0.55})`;
+            ctx.beginPath();
+            ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        requestAnimationFrame(drawSnow);
+      }
+      requestAnimationFrame(drawSnow);
+    }
+
+    function handleHeroStart() {
+      go(state.loggedIn ? 'ws-biz' : 'q1');
+    }
+
+    function go(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === viewId);
+      });
+
+      state.currentView = viewId;
+      if (lenisInstance) lenisInstance.scrollTo(0, { immediate: true });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (viewId === 'sim') {
+        setTimeout(() => sim3D?.resize(), 50);
+        if (!state.simEndedDay) startSimulationLoop();
+      } else {
+        stopSimulationLoop();
+        if (viewId === 'landing') setTimeout(() => hero3D?.resize(), 50);
+      }
+    }
+
+    /* Sticky Scrollytelling */
+    const storyPath = document.getElementById('storyBrushPath');
+    const storyPathLen = storyPath ? storyPath.getTotalLength() : 0;
+    if (storyPath) {
+      storyPath.style.strokeDasharray = storyPathLen;
+      storyPath.style.strokeDashoffset = storyPathLen;
+    }
+
+    function setStoryStep(idx) {
+      state.storyStep = idx;
+      document.querySelectorAll('.story-step').forEach((el, i) => el.classList.toggle('active', i === idx));
+      document.querySelectorAll('.preview-pane').forEach((el, i) => el.classList.toggle('active', i === idx));
+      document.getElementById('storyCounter').textContent = `Tahap ${idx + 1} dari 4`;
+    }
+
+    function nextStoryStep() {
+      setStoryStep((state.storyStep + 1) % 4);
+    }
+
+    function updateStoryOnScroll() {
+      const section = document.getElementById('caraKerja');
+      if (!section || state.currentView !== 'landing') return;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      const progress = Math.max(0, Math.min(1, (vh * 0.65 - rect.top) / Math.max(1, rect.height - vh * 0.35)));
+      if (storyPath) storyPath.style.strokeDashoffset = storyPathLen * (1 - progress);
+      const stepIdx = Math.min(3, Math.floor(progress * 4));
+      if (stepIdx !== state.storyStep) setStoryStep(stepIdx);
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!lenisInstance) updateStoryOnScroll();
+    }, { passive: true });
+
+    /* Q1 & Category Previews */
+    function previewQ1(mode) {
+      const title = document.getElementById('q1PrevTitle');
+      const sub = document.getElementById('q1PrevSub');
+      const list = document.getElementById('q1PrevList');
+      if (!title) return;
+      if (mode === 'belum') {
+        title.textContent = 'Jalur Eksplorasi Ide AI';
+        sub.textContent = 'Cocok jika kamu ingin AI merekomendasikan 3 opsi usaha sesuai modal dan lokasi.';
+        list.innerHTML = `
+          <div class="preview-row"><span>1. Pilih bidang yang diminati</span><strong class="mono">6 Kategori</strong></div>
+          <div class="preview-row"><span>2. Konsul modal &amp; risiko</span><strong class="mono">Chat AI</strong></div>
+          <div class="preview-row"><span>3. Uji di simulasi</span><strong class="mono">Proyeksi 1 Tahun</strong></div>
+        `;
+      } else {
+        title.textContent = 'Jalur Rencana Usaha Aktif';
+        sub.textContent = 'Langsung masuk ke riset harga pasar, konfirmasi Tab, atau langsung ke simulasi.';
+        list.innerHTML = `
+          <div class="preview-row"><span>1. Cek kelengkapan data</span><strong class="mono">Konsul / Langsung</strong></div>
+          <div class="preview-row"><span>2. Konfirmasi prediksi AI</span><strong class="mono">Tekan Tab ↹</strong></div>
+          <div class="preview-row"><span>3. Uji skenario harian</span><strong class="mono">Simulasi</strong></div>
+        `;
+      }
+    }
+
+    const CAT_INFO = {
+      'Kuliner & Minuman': { sub: 'Perputaran kas harian cepat dengan permintaan stabil di area kampus dan perkantoran.', modal: 'Rp 3,5 jt - 6 jt', margin: '42% - 55%', ex: 'Booth Kopi & Toast' },
+      'Fashion & Aksesoris': { sub: 'Margin per produk tinggi dengan fleksibilitas penjualan offline maupun pre-order online.', modal: 'Rp 4 jt - 8 jt', margin: '45% - 60%', ex: 'Tote Bag & Apparel Lokal' },
+      'Jasa & Kreatif': { sub: 'Modal alat awal relatif ringan karena nilai jual utama berasal dari keahlian dan layanan.', modal: 'Rp 1,5 jt - 4 jt', margin: '58% - 75%', ex: 'Desain & Cetak UMKM' },
+      'Toko Kelontong & Retail': { sub: 'Kebutuhan harian berulang dengan risiko tren rendah di lingkungan permukiman atau kos.', modal: 'Rp 5 jt - 12 jt', margin: '18% - 28%', ex: 'Mini Mart & Sembako' },
+      'Agribisnis & Pangan': { sub: 'Pasokan langsung dari petani atau produsen lokal dengan peluang langganan mingguan.', modal: 'Rp 3 jt - 7 jt', margin: '35% - 48%', ex: 'Paket Sayur & Hidroponik' },
+      'Produk Digital & Online': { sub: 'Skalabilitas tinggi tanpa biaya sewa toko fisik, fokus pada akuisisi pelanggan digital.', modal: 'Rp 1 jt - 3 jt', margin: '65% - 85%', ex: 'Template & Kelas Mikro' }
+    };
+
+    function previewCategory(cat) {
+      const d = CAT_INFO[cat];
+      if (!d) return;
+      document.getElementById('catPrevTitle').textContent = cat;
+      document.getElementById('catPrevSub').textContent = d.sub;
+      document.getElementById('catPrevModal').textContent = d.modal;
+      document.getElementById('catPrevMargin').textContent = d.margin;
+      document.getElementById('catPrevExample').textContent = d.ex;
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      document.getElementById('ideaContextLabel').textContent = 'Kategori dipilih: ' + cat;
+      document.getElementById('ideaChatSidebarItem').textContent = 'Eksplorasi: ' + cat;
+      go('ws-idea');
+    }
+
+    function switchProject(name, capital, stock, price, dailyCap, btnEl) {
+      state.bizName = name;
+      state.initialCapital = capital;
+      state.price = price;
+      document.getElementById('wsBizTitle').textContent = `Halo ${name}!`;
+      document.getElementById('heroStageLabel').textContent = `Pratinjau: ${name}`;
+      document.getElementById('fBizName').dataset.ghost = name;
+      document.getElementById('fCapital').dataset.ghost = String(capital);
+      document.getElementById('fStock').dataset.ghost = String(stock);
+      document.getElementById('fPrice').dataset.ghost = String(price);
+      document.getElementById('fDailyCap').dataset.ghost = String(dailyCap);
+      document.getElementById('ctrlStock').value = stock;
+      document.getElementById('ctrlPrice').value = price;
+      document.getElementById('ctrlDailyCap').value = dailyCap;
+
+      if (btnEl) {
+        btnEl.closest('.ws-sidebar').querySelectorAll('.ws-chat-item').forEach(el => el.classList.remove('active'));
+        btnEl.classList.add('active');
+      }
+      updateFormBlueprint();
+      renderAuthUI();
+    }
+
+    /* Form & Ghost Tab */
+    function updateFormBlueprint() {
+      const inputs = Array.from(document.querySelectorAll('#view-form .form-card .form-grid .ghost-input'));
+      const filled = inputs.filter(input => input.value.trim().length > 0).length;
+      const pct = Math.max(15, Math.round((filled / Math.max(1, inputs.length)) * 100));
+      const fillBar = document.getElementById('formProgressFill');
+      if (fillBar) fillBar.style.height = pct + '%';
+      const name = document.getElementById('fBizName')?.value.trim() || 'Usaha simulasi';
+      const title = document.getElementById('bpTitle');
+      if (title) title.textContent = 'Asumsi: ' + name;
+      const status = document.getElementById('bpStatus');
+      if (status) status.textContent = `${filled} input terisi`;
+      const revenue = document.getElementById('bpRev');
+      if (revenue) revenue.textContent = 'Belum dihitung';
+      const profit = document.getElementById('bpProfit');
+      if (profit) profit.textContent = 'Menunggu persetujuan';
+      const bep = document.getElementById('bpBep');
+      if (bep) bep.textContent = 'Diisi pengguna';
+    }
+
+    document.querySelectorAll('.ghost-input').forEach(input => {
+      input.addEventListener('input', updateFormBlueprint);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && !input.value && input.dataset.ghost) {
+          e.preventDefault();
+          input.value = input.dataset.ghost;
+          const hint = input.parentElement.querySelector('.tab-hint');
+          if (hint) {
+            hint.textContent = 'Terkonfirmasi';
+            hint.classList.add('confirmed');
+          }
+          updateFormBlueprint();
+        }
+      });
+    });
+
+    function confirmSingleGhost(hintEl) {
+      const input = hintEl.parentElement.querySelector('.ghost-input');
+      if (input && input.dataset.ghost) {
+        input.value = input.dataset.ghost;
+        hintEl.textContent = 'Terkonfirmasi';
+        hintEl.classList.add('confirmed');
+        updateFormBlueprint();
+      }
+    }
+
+    function confirmAllGhost() {
+      document.querySelectorAll('.ghost-input').forEach(input => {
+        if (!input.value && input.dataset.ghost) input.value = input.dataset.ghost;
+        const hint = input.parentElement.querySelector('.tab-hint');
+        if (hint) {
+          hint.textContent = 'Terkonfirmasi';
+          hint.classList.add('confirmed');
+        }
+      });
+      updateFormBlueprint();
+    }
+
+    /* AI conversations use the backend; browser never stores or sends an API key. */
+    function updateApiKeyBadge() {
+      const badge = document.getElementById('aiKeyBtn');
+      if (badge) badge.textContent = 'AI: koneksi melalui backend';
+    }
+
+    function parseIdrNumber(text, keywordRegex) {
+      const m = text.match(new RegExp(keywordRegex + '[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?)\\s*(juta|jt|ribu|rb|k)?', 'i'));
+      if (!m) return null;
+      let val = parseFloat(m[1].replace(',', '.'));
+      const unit = (m[2] || '').toLowerCase();
+      if (unit === 'juta' || unit === 'jt') val *= 1000000;
+      else if (unit === 'ribu' || unit === 'rb' || unit === 'k') val *= 1000;
+      return Math.round(val);
+    }
+
+    function getBusinessSnapshot() {
+      const stock = Number(document.getElementById('fStock')?.value || document.getElementById('fStock')?.dataset.ghost || 65);
+      const price = Number(document.getElementById('fPrice')?.value || document.getElementById('fPrice')?.dataset.ghost || state.price);
+      const dailyCap = Number(document.getElementById('fDailyCap')?.value || document.getElementById('fDailyCap')?.dataset.ghost || 520000);
+      const cap = Number(document.getElementById('fCapital')?.value || document.getElementById('fCapital')?.dataset.ghost || state.initialCapital);
+      return { bizName: state.bizName, category: state.selectedCategory, cap, stock, price, dailyCap };
+    }
+
+    function generateSmartLocalReply(mode, promptText) {
+      const lower = promptText.toLowerCase();
+      const snap = getBusinessSnapshot();
+      const updates = [];
+
+      const newCap = parseIdrNumber(promptText, '(?:modal|dana|budget)');
+      if (newCap && newCap >= 100000) {
+        state.initialCapital = newCap;
+        document.getElementById('fCapital').dataset.ghost = String(newCap);
+        updates.push(`Modal awal -> Rp ${newCap.toLocaleString('id-ID')}`);
+      }
+      const newPrice = parseIdrNumber(promptText, '(?:harga|jual)');
+      if (newPrice && newPrice >= 1000) {
+        state.price = newPrice;
+        document.getElementById('fPrice').dataset.ghost = String(newPrice);
+        document.getElementById('ctrlPrice').value = newPrice;
+        updates.push(`Harga jual -> Rp ${newPrice.toLocaleString('id-ID')}`);
+      }
+      const newStock = parseIdrNumber(promptText, '(?:stok|porsi|cup|unit)');
+      if (newStock && newStock >= 1 && newStock <= 5000) {
+        document.getElementById('fStock').dataset.ghost = String(newStock);
+        document.getElementById('ctrlStock').value = newStock;
+        updates.push(`Stok harian -> ${newStock} unit`);
+      }
+      if (updates.length) updateFormBlueprint();
+
+      const updatedSnap = getBusinessSnapshot();
+      const hppEst = Math.round(updatedSnap.price * 0.52);
+      const bepUnits = Math.max(1, Math.ceil(updatedSnap.dailyCap / Math.max(1000, updatedSnap.price)));
+      const estSold = Math.round(updatedSnap.stock * 0.8);
+      const estDailyNet = (estSold * updatedSnap.price) - updatedSnap.dailyCap;
+      const bepDays = estDailyNet > 0 ? Math.ceil(updatedSnap.cap / estDailyNet) : null;
+      const syncNote = updates.length ? ` [Formulir diperbarui: ${updates.join(', ')}]` : '';
+
+      if (mode === 'sim') {
+        const ctrlPrice = Number(document.getElementById('ctrlPrice')?.value) || state.price;
+        const ctrlDailyCap = Number(document.getElementById('ctrlDailyCap')?.value) || 520000;
+        const ctrlStock = Number(document.getElementById('ctrlStock')?.value) || 65;
+        const soldSoFar = state.buyersToday;
+        const netSoFar = state.revToday - ctrlDailyCap;
+        const needUnits = Math.max(0, Math.ceil(ctrlDailyCap / ctrlPrice) - soldSoFar);
+
+        if (lower.includes('stok') || lower.includes('habis') || lower.includes('tambah')) {
+          return state.stockLeft <= 10
+            ? `Stok tersisa tinggal ${state.stockLeft} unit dari ${ctrlStock} (terjual ${soldSoFar}). Jam ramai berikutnya berisiko kehabisan stok—pertimbangkan menaikkan stok harian +15% menjadi ${Math.round(ctrlStock * 1.15)} unit.`
+            : `Stok masih aman (${state.stockLeft} dari ${ctrlStock} unit). Dengan terjual ${soldSoFar} unit sejauh ini, kamu butuh ${needUnits} unit lagi hari ini untuk menutup modal operasional Rp ${ctrlDailyCap.toLocaleString('id-ID')}.`;
+        }
+        if (lower.includes('untung') || lower.includes('rugi') || lower.includes('laba') || lower.includes('kas')) {
+          return `Hari ke-${state.simDay} pukul ${String(state.simHour).padStart(2, '0')}:00: omzet Rp ${state.revToday.toLocaleString('id-ID')}, biaya harian Rp ${ctrlDailyCap.toLocaleString('id-ID')}, posisi bersih ${netSoFar >= 0 ? '+' : ''}Rp ${netSoFar.toLocaleString('id-ID')}. Saldo kas saat ini Rp ${state.cash.toLocaleString('id-ID')}.`;
+        }
+        return `Pada Hari ke-${state.simDay} (${soldSoFar} pembeli, omzet Rp ${state.revToday.toLocaleString('id-ID')}), lonjakan pembeli terjadi pukul 09:00–11:00 dan 15:00–19:00. ${needUnits > 0 ? `Butuh ${needUnits} pembeli lagi untuk balik modal hari ini.` : 'Operasional hari ini sudah melewati titik impas!'}`;
+      }
+
+      if (mode === 'idea') {
+        if (lower.includes('lokasi') || lower.includes('tempat')) {
+          return `Untuk ${updatedSnap.category} dengan modal Rp ${updatedSnap.cap.toLocaleString('id-ID')}, titik paling efisien adalah radius 200m dari gerbang kampus atau area kos (sewa booth ~Rp 600 rb–900 rb/bln) karena jam ramai pagi & sore stabil.${syncNote}`;
+        }
+        if (lower.includes('margin') || lower.includes('untung') || lower.includes('risiko')) {
+          return `Dengan target harga Rp ${updatedSnap.price.toLocaleString('id-ID')}/unit dan asumsi laku 80% (${estSold} unit/hari), laba bersih harian ~Rp ${estDailyNet.toLocaleString('id-ID')} (balik modal ${bepDays ? '~' + bepDays + ' hari' : 'belum tercapai, perlu naikkan harga/stok'}).${syncNote}`;
+        }
+        return `Dengan modal Rp ${updatedSnap.cap.toLocaleString('id-ID')} di kategori ${updatedSnap.category}, opsi paling realistis adalah booth harian (target ${updatedSnap.stock} unit/hari @ Rp ${updatedSnap.price.toLocaleString('id-ID')}, balik modal ${bepDays ? '~' + bepDays + ' hari' : 'perlu penyesuaian'}).${syncNote}`;
+      }
+
+      // mode === 'biz'
+      if (lower.includes('hpp') || lower.includes('modal') || lower.includes('bep') || lower.includes('balik')) {
+        return `Analisis ${updatedSnap.bizName}: estimasi HPP ~Rp ${hppEst.toLocaleString('id-ID')}/unit, harga jual Rp ${updatedSnap.price.toLocaleString('id-ID')}. Titik impas harian = ${bepUnits} unit (untuk menutup operasional Rp ${updatedSnap.dailyCap.toLocaleString('id-ID')}). Dengan target ${estSold} unit/hari, proyeksi balik modal awal ~${bepDays || '-'} hari.${syncNote}`;
+      }
+      if (lower.includes('setuju') || lower.includes('paket') || lower.includes('bahan')) {
+        return `Rekomendasi paket bahan baku ${updatedSnap.bizName} untuk ${updatedSnap.stock} unit/hari: alokasi bahan Rp ${Math.round(updatedSnap.dailyCap * 0.72).toLocaleString('id-ID')} + kemasan & listrik Rp ${Math.round(updatedSnap.dailyCap * 0.28).toLocaleString('id-ID')}. Siap diuji di Simulasi.${syncNote}`;
+      }
+      return `Riset & sinkronisasi ${updatedSnap.bizName} aktif: modal Rp ${updatedSnap.cap.toLocaleString('id-ID')}, stok ${updatedSnap.stock} unit, harga Rp ${updatedSnap.price.toLocaleString('id-ID')}/unit (BEP ${bepUnits} unit/hari).${syncNote} Klik "Masukan Data & Simulasi" lalu tekan Tab untuk konfirmasi.`;
+    }
+
+    async function getAIReply(mode, promptText) {
+      const localFallback = generateSmartLocalReply(mode, promptText);
+      try {
+        const response = await fetch('/api/agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'chat', mode, prompt: promptText, context: getBusinessSnapshot() }),
+        });
+        const data = await response.json();
+        if (!response.ok) return localFallback;
+        if (data.mode === 'local') return `${localFallback}\n\n[Mode lokal: Gemini belum dikonfigurasi di backend.]`;
+        return data.text || localFallback;
+      } catch (_) {
+        return `${localFallback}\n\n[Mode lokal: backend tidak tersedia.]`;
+      }
+    }
+
+    function appendSafeInline(parent, text) {
+      const re = /(\*\*[^*]+\*\*|__[^_]+__|\x60[^\x60]+\x60|\*[^*\n]+\*|_[^_\n]+_)/g; let pos=0;
+      for (const m of text.matchAll(re)) { if(m.index>pos) parent.appendChild(document.createTextNode(text.slice(pos,m.index))); const t=m[0], strong=t.startsWith('**')||t.startsWith('__'), code=t.charCodeAt(0)===96, n=document.createElement(strong?'strong':code?'code':'em'); n.textContent=t.slice(strong?2:1,strong||code?-2:-1); parent.appendChild(n); pos=m.index+t.length; }
+      if(pos<text.length) parent.appendChild(document.createTextNode(text.slice(pos)));
+    }
+    function renderSafeMarkdown(container, text) {
+      container.replaceChildren(); container.classList.add('rich-text'); let list=null;
+      let scenarioNumber = 0;
+      for(const raw of String(text||'').replace(/\r/g,'').split('\n')) { const line=raw.trim(); if(!line){continue;} if(/^[-*_]{3,}$/.test(line)){list=null;container.appendChild(document.createElement('hr'));continue;} const h=line.match(/^(#{1,3})\s+(.+)$/); if(h){list=null;scenarioNumber=0;const el=document.createElement(h[1].length===1?'h2':'h3');appendSafeInline(el,h[2]);container.appendChild(el);continue;} const b=line.match(/^[-*+]\s+(.+)$/), o=line.match(/^(\d+)[.)]\s+(.+)$/); if(o && o[3].startsWith('Skenario ')){scenarioNumber=o[1]==='1'?scenarioNumber+1:Number(o[1]);list=null;const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=`${scenarioNumber}. `;p.append(strong);appendSafeInline(p,o[3]);container.appendChild(p);continue;} if(b||o){const tag=b?'ul':'ol';if(!list||list.tagName.toLowerCase()!==tag){list=document.createElement(tag);container.appendChild(list);}const li=document.createElement('li');appendSafeInline(li,(b||o)[b?1:3]);list.appendChild(li);continue;} list=null;const p=document.createElement('p');appendSafeInline(p,line);container.appendChild(p); }
+    }
+
+    function appendMsg(streamId, text, role) {
+      const stream = document.getElementById(streamId);
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      if (role === 'ai') renderSafeMarkdown(div, text); else div.textContent = text;
+      stream.appendChild(div);
+      stream.scrollTop = stream.scrollHeight;
+      return div;
+    }
+
+    async function sendMockChat(mode, promptText) {
+      const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
+      appendMsg(streamId, promptText, 'user');
+      const pending = appendMsg(streamId, 'Menghitung analisis...', 'ai');
+      const reply = await getAIReply(mode, promptText);
+      renderSafeMarkdown(pending, reply);
+    }
+
+    function sendInputChat(mode) {
+      const inputEl = document.getElementById(mode === 'idea' ? 'ideaInput' : 'bizInput');
+      const val = inputEl.value.trim();
+      if (!val) return;
+      inputEl.value = '';
+      sendMockChat(mode, val);
+    }
+
+    /* ==================== SIMULATION ENGINE (SLOWER + CONTINUE BUTTON) ==================== */
+    function matchIdeaPatterns() {
+      const target = document.getElementById('mvpIdeas');
+      target.replaceChildren();
+      target.hidden = false;
+      const interests = document.getElementById('fInterests').value.split(',').map(x => x.trim()).filter(Boolean);
+      const resources = document.getElementById('fResources').value.split(',').map(x => x.trim()).filter(Boolean);
+      const payload = {
+        budget: Number(document.getElementById('fCapital').value),
+        interests,
+        resources,
+        availableHours: Number(document.getElementById('fAvailableHours').value),
+      };
+      const status = document.createElement('p');
+      status.className = 'preview-sub';
+      status.textContent = 'Mencocokkan profil dengan katalog awal...';
+      target.appendChild(status);
+      fetch('/api/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'match', profile: payload }),
+      }).then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Pencocokan gagal.');
+        target.replaceChildren();
+        const agentNote = document.createElement('p');
+        agentNote.className = 'preview-sub';
+        renderSafeMarkdown(agentNote, data.explanation || (data.mode === 'gemini' ? 'Saran diproses agen AI.' : 'Pencocokan lokal.'));
+        target.appendChild(agentNote);
+        const intro = document.createElement('p');
+        intro.className = 'preview-sub';
+        intro.textContent = 'Pilih pola untuk mengisi nama ide simulasi. Kecocokan ini berdasarkan minat/peralatan yang kamu tulis; belum memvalidasi harga atau permintaan pasar.';
+        target.appendChild(intro);
+        data.patterns.forEach(pattern => {
+          const card = document.createElement('div');
+          card.className = 'preview-row';
+          card.style.alignItems = 'flex-start';
+          const details = document.createElement('div');
+          const name = document.createElement('strong');
+          name.textContent = pattern.name;
+          const reason = document.createElement('p');
+          reason.className = 'preview-sub';
+          reason.textContent = pattern.matchReasons.length ? pattern.matchReasons.join(' · ') : 'Belum ada tag minat/peralatan yang cocok; pertimbangkan pola ini secara manual.';
+          const resources = document.createElement('p');
+          resources.className = 'preview-sub';
+          resources.textContent = pattern.resourcesToCheck.length ? 'Perlu dicek: ' + pattern.resourcesToCheck.join(', ') : 'Sumber daya dasar teridentifikasi dari input.';
+          details.append(name, reason, resources);
+          const choose = document.createElement('button');
+          choose.type = 'button';
+          choose.className = 'btn-secondary';
+          choose.textContent = 'Pilih pola';
+          choose.addEventListener('click', () => {
+            window.selectedBusinessPattern = pattern.id;
+            document.getElementById('fBizName').value = pattern.name;
+            updateFormBlueprint();
+            choose.textContent = 'Dipilih';
+            target.querySelectorAll('button').forEach(button => { if (button !== choose) button.textContent = 'Pilih pola'; });
+          });
+          card.append(details, choose);
+          target.appendChild(card);
+        });
+      }).catch(error => {
+        target.replaceChildren();
+        const message = document.createElement('p');
+        message.className = 'preview-sub';
+        message.textContent = error.message;
+        target.appendChild(message);
+      });
+    }
+
+    function readMvpInputs() {
+      const number = id => Number(document.getElementById(id).value);
+      return {
+        businessName: document.getElementById('fBizName').value.trim(),
+        availableCapital: number('fCapital'),
+        startupCost: number('fStartupCost'),
+        pricePerUnit: number('fPrice'),
+        variableCostPerUnit: number('fUnitCost'),
+        fixedMonthly: number('fFixedMonthly'),
+        operatingDays: number('fDaysOpen'),
+        capacityPerDay: number('fCapacity'),
+        unitsPerDay: { low: number('fScenarioLow'), base: number('fScenarioBase'), high: number('fScenarioHigh') },
+      };
+    }
+
+    function formatMvpMoney(value) {
+      return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+    }
+
+    function addMvpRow(container, label, value) {
+      const row = document.createElement('div');
+      row.className = 'preview-row';
+      const left = document.createElement('span');
+      left.textContent = label;
+      const right = document.createElement('strong');
+      right.className = 'mono';
+      right.textContent = value;
+      row.append(left, right);
+      container.appendChild(row);
+    }
+
+    function reviewMvpSimulation() {
+      const review = document.getElementById('mvpReview');
+      const results = document.getElementById('mvpResults');
+      results.hidden = true;
+      results.replaceChildren();
+      review.replaceChildren();
+      try {
+        window.pendingMvpSimulation = readMvpInputs();
+        const data = window.pendingMvpSimulation;
+        const list = document.createElement('p');
+        list.className = 'preview-sub';
+        list.textContent = 'Periksa asumsi sebelum menyetujui perhitungan. Jumlah terjual adalah skenario yang kamu masukkan, bukan prediksi pasar.';
+        review.appendChild(list);
+        addMvpRow(review, 'Ide usaha', data.businessName || 'Usaha simulasi');
+        addMvpRow(review, 'Modal tersedia', formatMvpMoney(data.availableCapital));
+        addMvpRow(review, 'Biaya awal', formatMvpMoney(data.startupCost));
+        addMvpRow(review, 'Harga jual / biaya variabel per unit', `${formatMvpMoney(data.pricePerUnit)} / ${formatMvpMoney(data.variableCostPerUnit)}`);
+        addMvpRow(review, 'Biaya tetap per bulan', formatMvpMoney(data.fixedMonthly));
+        addMvpRow(review, 'Hari operasi / kapasitas harian', `${data.operatingDays} hari / ${data.capacityPerDay} unit`);
+        addMvpRow(review, 'Skenario penjualan rendah / sedang / tinggi', `${data.unitsPerDay.low} / ${data.unitsPerDay.base} / ${data.unitsPerDay.high} unit per hari`);
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.className = 'btn-primary';
+        approve.textContent = 'Setujui asumsi dan hitung';
+        approve.addEventListener('click', approveMvpSimulation);
+        review.appendChild(approve);
+        review.hidden = false;
+      } catch (error) {
+        review.hidden = false;
+        const message = document.createElement('p');
+        message.className = 'preview-sub';
+        message.textContent = error.message;
+        review.appendChild(message);
+      }
+    }
+
+    async function approveMvpSimulation() {
+      const review = document.getElementById('mvpReview');
+      const results = document.getElementById('mvpResults');
+      const button = review.querySelector('button');
+      if (!window.pendingMvpSimulation) return;
+      button.disabled = true;
+      button.textContent = 'Menghitung...';
+      results.hidden = true;
+      results.replaceChildren();
+      try {
+        const response = await fetch('/api/agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'simulate', approved: true, input: window.pendingMvpSimulation }),
+        });
+        const agentData = await response.json();
+        if (!response.ok) throw new Error(agentData.error || 'Simulasi gagal dihitung.');
+        const result = agentData.result || agentData;
+        const heading = document.createElement('h2');
+        heading.className = 'preview-head';
+        heading.textContent = 'Hasil simulasi bulanan';
+        results.appendChild(heading);
+        result.scenarios.forEach(scenario => {
+          const title = document.createElement('p');
+          title.className = 'field-label';
+          title.textContent = `Skenario ${scenario.label}`;
+          results.appendChild(title);
+          addMvpRow(results, 'Unit terjual', `${scenario.unitsMonthly} unit`);
+          addMvpRow(results, 'Omzet', formatMvpMoney(scenario.revenue));
+          addMvpRow(results, 'Laba operasi estimasi', formatMvpMoney(scenario.netProfit));
+          addMvpRow(results, 'Perkiraan balik biaya awal', scenario.paybackMonths === null ? 'Belum tercapai pada skenario ini' : `${scenario.paybackMonths} bulan`);
+        });
+        addMvpRow(results, 'Titik impas biaya tetap', `${result.breakEvenUnitsMonthly} unit/bulan (sekitar ${result.breakEvenUnitsPerDay} unit/hari)`);
+        addMvpRow(results, 'Kekurangan terhadap biaya awal', formatMvpMoney(result.startupCapitalGap));
+        const disclaimer = document.createElement('p');
+        disclaimer.className = 'preview-sub';
+        disclaimer.textContent = result.disclaimer + ' Belum termasuk pajak, kerusakan/produk tersisa, upah pemilik, atau biaya yang tidak dimasukkan.';
+        results.appendChild(disclaimer);
+        const agentNote = document.createElement('p');
+        agentNote.className = 'preview-sub';
+        renderSafeMarkdown(agentNote, agentData.explanation || (agentData.mode === 'gemini' ? 'Penjelasan dari agen AI.' : 'Mode lokal; Gemini belum dikonfigurasi.'));
+        results.appendChild(agentNote);
+        results.hidden = false;
+        button.textContent = 'Asumsi disetujui';
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = 'Coba hitung lagi';
+        const message = document.createElement('p');
+        message.className = 'preview-sub';
+        message.textContent = error.message;
+        results.appendChild(message);
+        results.hidden = false;
+      }
+    }
+
+    function startSimulation() {
+      reviewMvpSimulation();
+    }
+
+    function readPixelGameSettings() {
+      return { openingHour: Number(document.getElementById('ctrlOpen').value), closingHour: Number(document.getElementById('ctrlClose').value), stock: Number(document.getElementById('ctrlStock').value), pricePerUnit: Number(document.getElementById('ctrlPrice').value), dailyCost: Number(document.getElementById('ctrlDailyCap').value) };
+    }
+
+    function applyPixelGameSettings(settings) {
+      document.getElementById('ctrlOpen').value = settings.openingHour;
+      document.getElementById('ctrlClose').value = settings.closingHour;
+      document.getElementById('ctrlStock').value = settings.stock;
+      document.getElementById('ctrlPrice').value = settings.pricePerUnit;
+      document.getElementById('ctrlDailyCap').value = settings.dailyCost;
+    }
+
+    function renderPixelAgentSteps(panel, activeKey = null, completedKeys = [], failedKey = null) {
+      let list = panel.querySelector('.agent-steps');
+      if (!list) {
+        list = document.createElement('ol');
+        list.className = 'agent-steps';
+        list.setAttribute('aria-label', 'Tahapan kerja agen');
+        panel.prepend(list);
+      }
+      const steps = [
+        ['goal', 'Tujuan operasional diterima'],
+        ['plan', 'Tool rencana menyusun pengaturan'],
+        ['approval', 'Menunggu persetujuan pengguna'],
+        ['simulate', 'Tool menjalankan hari di dunia pixel'],
+        ['summary', 'Ringkasan hari disiapkan'],
+      ];
+      list.replaceChildren();
+      steps.forEach(([key, label]) => {
+        const status = key === failedKey ? 'failed' : completedKeys.includes(key) ? 'complete' : key === activeKey ? 'active' : 'pending';
+        const item = document.createElement('li'); item.className = 'agent-step'; item.dataset.state = status;
+        const mark = document.createElement('span'); mark.className = 'agent-step-mark'; mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = status === 'complete' ? '✓' : status === 'failed' ? '!' : status === 'active' ? '•' : '○';
+        const title = document.createElement('span'); title.className = 'agent-step-label';
+        title.textContent = key === 'approval' && status === 'complete' ? 'Persetujuan pengguna dicatat' : label;
+        const stateText = document.createElement('span'); stateText.className = 'agent-step-status';
+        stateText.textContent = status === 'complete' ? 'Selesai' : status === 'failed' ? 'Gagal' : status === 'active' ? 'Berjalan' : 'Menunggu';
+        item.append(mark, title, stateText); list.appendChild(item);
+      });
+    }
+
+    async function requestPixelPlan() {
+      const panel = document.getElementById('agentGamePlan');
+      const button = document.getElementById('agentGamePlanBtn');
+      const goal = document.getElementById('agentGameGoal').value.trim();
+      panel.hidden = false;
+      panel.replaceChildren();
+      if (!goal) { renderSafeMarkdown(panel, 'Tulis tujuan operasional dulu.'); return; }
+      button.disabled = true; button.textContent = 'Menyusun rencana...';
+      renderPixelAgentSteps(panel, 'plan', ['goal']);
+      const progress = document.createElement('p'); progress.className = 'preview-sub'; progress.textContent = 'Agen sedang meninjau tujuan dan pengaturan game...'; panel.appendChild(progress);
+      try {
+        const response = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'plan_pixel_day', goal, currentSettings: readPixelGameSettings() }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Rencana agen gagal dibuat.');
+        if (data.plan) applyPixelGameSettings(data.plan);
+        panel.replaceChildren();
+        renderPixelAgentSteps(panel, 'approval', ['goal', 'plan']);
+        const note = document.createElement('div'); renderSafeMarkdown(note, data.explanation || 'Rencana disiapkan. Periksa pengaturan sebelum mulai.'); panel.appendChild(note);
+        const rows = document.createElement('div'); rows.className = 'agent-game-copy'; panel.appendChild(rows);
+        const x = data.plan || readPixelGameSettings();
+        [['Jam buka', `${String(x.openingHour).padStart(2, '0')}:00`], ['Jam tutup', `${String(x.closingHour).padStart(2, '0')}:00`], ['Stok', `${x.stock} unit`], ['Harga/unit', `Rp ${Number(x.pricePerUnit).toLocaleString('id-ID')}`], ['Biaya harian', `Rp ${Number(x.dailyCost).toLocaleString('id-ID')}`]].forEach(([label, value]) => addMvpRow(rows, label, value));
+        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub';
+        disclaimer.textContent = data.mode === 'gemini' ? 'Pengaturan diisi dari usulan agen. Kamu bisa mengubahnya; simulasi dimulai setelah persetujuan.' : 'Mode lokal: usulan AI belum tersedia. Kamu tetap bisa mengedit pengaturan dan menyetujui skenario demo.';
+        panel.appendChild(disclaimer);
+        const approve = document.createElement('button'); approve.type = 'button'; approve.className = 'btn-primary'; approve.textContent = 'Setujui pengaturan dan mulai hari'; approve.addEventListener('click', approvePixelDay); panel.appendChild(approve);
+      } catch (error) {
+        panel.replaceChildren(); renderPixelAgentSteps(panel, null, ['goal'], 'plan');
+        const message = document.createElement('p'); message.className = 'preview-sub'; message.textContent = error.message; panel.appendChild(message);
+      }
+      finally { button.disabled = false; button.textContent = 'Minta rencana agen'; }
+    }
+
+    async function approvePixelDay() {
+      const panel = document.getElementById('agentGamePlan');
+      const button = panel.querySelector('button.btn-primary');
+      if (button) { button.disabled = true; button.textContent = 'Menyiapkan simulasi...'; }
+      panel.replaceChildren();
+      renderPixelAgentSteps(panel, 'simulate', ['goal', 'plan', 'approval']);
+      const progress = document.createElement('p'); progress.className = 'preview-sub'; progress.textContent = 'Tool simulasi sedang menyiapkan jadwal harian yang disetujui...'; panel.appendChild(progress);
+      try {
+        const settings = readPixelGameSettings();
+        const response = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'simulate_pixel_day', approved: true, settings, seed: state.simDay + 1 }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Simulasi hari gagal disiapkan.');
+        window.currentAgentPixelDay = data.day;
+        resetSimulation(false, true);
+        panel.replaceChildren();
+        renderPixelAgentSteps(panel, 'simulate', ['goal', 'plan', 'approval']);
+        const note = document.createElement('div'); renderSafeMarkdown(note, data.explanation || 'Skenario siap. Simulasi berjalan per jam.'); panel.appendChild(note);
+        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub'; disclaimer.textContent = data.day.disclaimer || 'Skenario game demo, bukan prediksi pasar.'; panel.appendChild(disclaimer);
+        startSimulationLoop();
+      } catch (error) {
+        panel.replaceChildren(); renderPixelAgentSteps(panel, null, ['goal', 'plan', 'approval'], 'simulate');
+        const message = document.createElement('p'); message.className = 'preview-sub'; message.textContent = error.message; panel.appendChild(message);
+      }
+    }
+
+    function resetSimulation(autoStart = true, preserveAgentDay = false) {
+      if (!preserveAgentDay) window.currentAgentPixelDay = null;
+      stopSimulationLoop();
+      const openHr = Math.max(0, Math.min(22, Number(document.getElementById('ctrlOpen').value) || 8));
+      const stock = Math.max(1, Number(document.getElementById('ctrlStock').value) || 65);
+
+      state.simDay = 1;
+      state.simHour = openHr;
+      state.cash = state.initialCapital;
+      state.revToday = 0;
+      state.buyersToday = 0;
+      state.stockLeft = stock;
+      state.simEndedDay = false;
+
+      document.getElementById('eodBanner').classList.remove('visible');
+      document.getElementById('simLog').innerHTML = `<div>Hari 1 dimulai: ${state.bizName} dibuka pukul ${String(openHr).padStart(2, '0')}:00 dengan ${stock} stok.</div>`;
+      updateSimHUD();
+      sim3D?.updateState(state.simHour, state.buyersToday);
+
+      if (autoStart && state.currentView === 'sim') {
+        startSimulationLoop();
+      }
+    }
+
+    function startSimulationLoop() {
+      if (state.simEndedDay) return;
+      state.simRunning = true;
+      document.getElementById('simPlayBtn').textContent = 'Jeda';
+      clearInterval(state.simTimer);
+      const speed = Number(document.getElementById('ctrlSpeed').value) || 2200;
+      state.simTimer = setInterval(tickSimulation, speed);
+      updateSimHUD();
+      sim3D?.updateState(state.simHour, state.buyersToday);
+    }
+
+    function stopSimulationLoop() {
+      state.simRunning = false;
+      clearInterval(state.simTimer);
+      updateSimHUD();
+    }
+
+    function onSpeedChange() {
+      if (state.simRunning) startSimulationLoop();
+    }
+
+    function toggleSimPlay() {
+      if (state.simEndedDay) {
+        continueNextDay();
+        return;
+      }
+      if (state.simRunning) {
+        stopSimulationLoop();
+        document.getElementById('simPlayBtn').textContent = 'Lanjutkan';
+      } else {
+        startSimulationLoop();
+      }
+    }
+
+    function stepSimHour() {
+      if (state.simEndedDay) {
+        continueNextDay();
+        return;
+      }
+      stopSimulationLoop();
+      document.getElementById('simPlayBtn').textContent = 'Lanjutkan';
+      tickSimulation();
+    }
+
+    function tickSimulation() {
+      const openHr = Math.max(0, Math.min(22, Number(document.getElementById('ctrlOpen').value) || 8));
+      const closeHr = Math.max(openHr + 1, Math.min(23, Number(document.getElementById('ctrlClose').value) || 21));
+      const price = Math.max(1000, Number(document.getElementById('ctrlPrice').value) || state.price);
+      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 520000);
+
+      state.simHour += 1;
+
+      if (state.simHour >= openHr && state.simHour <= closeHr && state.stockLeft > 0) {
+        const isPeak = (state.simHour >= 9 && state.simHour <= 11) || (state.simHour >= 15 && state.simHour <= 19);
+        const maxBuy = isPeak ? 6 : 3;
+        const plannedHour = window.currentAgentPixelDay?.hourlySales?.find(item => item.hour === state.simHour);
+        const served = Math.min(plannedHour ? plannedHour.units : (Math.floor(Math.random() * maxBuy) + 1), state.stockLeft);
+        state.buyersToday += served;
+        state.stockLeft -= served;
+        const earned = served * price;
+        state.revToday += earned;
+        state.cash += earned;
+      }
+
+      if (state.simHour > closeHr) {
+        // End of day: deduct daily operating capital, pause, and show Continue button
+        state.cash -= dailyCap;
+        const netToday = state.revToday - dailyCap;
+        state.simEndedDay = true;
+        stopSimulationLoop();
+
+        const log = document.getElementById('simLog');
+        const entry = document.createElement('div');
+        const sign = netToday >= 0 ? '+' : '';
+        entry.textContent = `Hari ${state.simDay} tutup: ${state.buyersToday} pembeli, omzet Rp ${state.revToday.toLocaleString('id-ID')}, laba ${sign}Rp ${netToday.toLocaleString('id-ID')}.`;
+        log.prepend(entry);
+
+        document.getElementById('eodTitle').textContent = `Ringkasan Hari ke-${state.simDay} Selesai`;
+        document.getElementById('eodMeta').textContent = `${state.buyersToday} pembeli • Omzet Rp ${state.revToday.toLocaleString('id-ID')} • Laba bersih ${sign}Rp ${netToday.toLocaleString('id-ID')} • Sisa stok ${state.stockLeft}`;
+        document.getElementById('eodContinueBtn').textContent = `Lanjutkan ke Hari ke-${state.simDay + 1}`;
+        document.getElementById('eodBanner').classList.add('visible');
+        document.getElementById('simPlayBtn').textContent = 'Lanjutkan';
+        if (window.currentAgentPixelDay) {
+          const agentPanel = document.getElementById('agentGamePlan');
+          renderPixelAgentSteps(agentPanel, 'summary', ['goal', 'plan', 'approval', 'simulate']);
+          const summary = document.createElement('div'); summary.className = 'agent-game-copy';
+          addMvpRow(summary, 'Unit terjual', `${state.buyersToday} unit`);
+          addMvpRow(summary, 'Omzet skenario', formatMvpMoney(state.revToday));
+          addMvpRow(summary, 'Biaya harian', formatMvpMoney(dailyCap));
+          addMvpRow(summary, 'Hasil bersih skenario', formatMvpMoney(netToday));
+          addMvpRow(summary, 'Stok tersisa', `${state.stockLeft} unit`);
+          agentPanel.appendChild(summary);
+          renderPixelAgentSteps(agentPanel, null, ['goal', 'plan', 'approval', 'simulate', 'summary']);
+        }
+      }
+
+      updateSimHUD();
+      sim3D?.updateState(state.simHour, state.buyersToday);
+    }
+
+    function continueNextDay() {
+      window.currentAgentPixelDay = null;
+      const openHr = Math.max(0, Math.min(22, Number(document.getElementById('ctrlOpen').value) || 8));
+      const stock = Math.max(1, Number(document.getElementById('ctrlStock').value) || 65);
+
+      state.simDay += 1;
+      state.simHour = openHr;
+      state.revToday = 0;
+      state.buyersToday = 0;
+      state.stockLeft = stock;
+      state.simEndedDay = false;
+
+      document.getElementById('eodBanner').classList.remove('visible');
+      const log = document.getElementById('simLog');
+      const entry = document.createElement('div');
+      entry.textContent = `Hari ${state.simDay} dimulai pukul ${String(openHr).padStart(2, '0')}:00 dengan ${stock} stok.`;
+      log.prepend(entry);
+
+      startSimulationLoop();
+    }
+
+    function skipSim(days) {
+      const stock = Math.max(1, Number(document.getElementById('ctrlStock').value) || 65);
+      const price = Math.max(1000, Number(document.getElementById('ctrlPrice').value) || state.price);
+      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 520000);
+      const avgSold = Math.round(stock * 0.8);
+      const dailyProfit = (avgSold * price) - dailyCap;
+
+      state.simDay += days;
+      state.cash += dailyProfit * days;
+
+      const log = document.getElementById('simLog');
+      const entry = document.createElement('div');
+      entry.textContent = `Proyeksi cepat +${days} hari selesai (${avgSold} unit/hari). Saldo kas: Rp ${state.cash.toLocaleString('id-ID')}.`;
+      log.prepend(entry);
+
+      updateSimHUD();
+      sim3D?.updateState(state.simHour, state.buyersToday);
+    }
+
+    function updateSimHUD() {
+      const hr = String(state.simHour).padStart(2, '0') + ':00';
+      document.getElementById('simDayBadge').textContent = `Hari ke-${state.simDay} (${hr})`;
+      document.getElementById('statCash').textContent = 'Rp ' + state.cash.toLocaleString('id-ID');
+      document.getElementById('statRev').textContent = 'Rp ' + state.revToday.toLocaleString('id-ID');
+      document.getElementById('statBuyers').textContent = state.buyersToday;
+      document.getElementById('statStock').textContent = state.stockLeft;
+
+      const statusBadge = document.getElementById('simStatusBadge');
+      if (state.simEndedDay) {
+        statusBadge.textContent = 'Akhir Hari (Menunggu Lanjutkan)';
+        statusBadge.className = 'sim-badge status-eod';
+      } else if (state.stockLeft <= 0) {
+        statusBadge.textContent = 'Stok Habis';
+        statusBadge.className = 'sim-badge status-paused';
+      } else if (state.simRunning) {
+        statusBadge.textContent = 'Toko Buka';
+        statusBadge.className = 'sim-badge status-open';
+      } else {
+        statusBadge.textContent = 'Dijeda';
+        statusBadge.className = 'sim-badge status-paused';
+      }
+    }
+
+    /* Corner AI Chat */
+    function toggleCornerChat() {
+      const box = document.getElementById('cornerChatBox');
+      const fab = document.getElementById('cornerChatFab');
+      const isOpen = box.classList.toggle('open');
+      fab.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const box = document.getElementById('cornerChatBox');
+        if (box?.classList.contains('open')) toggleCornerChat();
+      }
+    });
+
+    async function askSimAI(q) {
+      const body = document.getElementById('cornerChatBody');
+      const u = document.createElement('div');
+      u.className = 'msg user';
+      u.style.maxWidth = '100%';
+      u.textContent = q;
+      body.appendChild(u);
+
+      const a = document.createElement('div');
+      a.className = 'msg ai';
+      a.style.maxWidth = '100%';
+      a.textContent = 'Menganalisis data simulasi...';
+      body.appendChild(a);
+      body.scrollTop = body.scrollHeight;
+
+      a.textContent = await getAIReply('sim', q);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function sendCornerInput() {
+      const el = document.getElementById('cornerInput');
+      const val = el.value.trim();
+      if (!val) return;
+      el.value = '';
+      askSimAI(val);
+    }
+  </script>
+  <link rel="stylesheet" href="./custom-ui.css">
+  <script src="./custom-ui.js"></script>
+  <script src="./pixel-scene.js"></script>
+  <script>
+    // Kata kunci di judul beranda diketik, dihapus, lalu berganti.
+    (() => {
+      const el = document.getElementById('heroSwap');
+      if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const phrases = ['Uji Risiko', 'Cek Harga Pasar', 'Hitung Untung Rugi', 'Coba Simulasi'];
+      let n = 0, len = phrases[0].length, deleting = true;
+      const tick = () => {
+        len += deleting ? -1 : 1;
+        el.textContent = phrases[n].slice(0, len);
+        let wait = deleting ? 40 : 80;
+        if (!deleting && len === phrases[n].length) { deleting = true; wait = 1800; }
+        else if (deleting && len === 0) { deleting = false; n = (n + 1) % phrases.length; wait = 300; }
+        setTimeout(tick, wait);
+      };
+      setTimeout(tick, 1800);
+    })();
+  </script>
+  <style>
+    .scroll-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 200; pointer-events: none;
+      background: linear-gradient(90deg, #1f4a5a, #a3232b, #e89c2c); transform-origin: left; transform: scaleX(0); }
+    .navbar { transition: box-shadow .25s ease; backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8); }
+    .navbar.scrolled { box-shadow: 0 8px 24px rgba(0,0,0,.10); }
+    button, .btn-primary, .btn-secondary { -webkit-tap-highlight-color: transparent; }
+    @media (prefers-reduced-motion: no-preference) {
+      button, .btn-primary, .btn-secondary { transition-property: transform, translate, scale, background-color, border-color, color, box-shadow; transition-duration: .22s; transition-timing-function: cubic-bezier(.2,.8,.2,1); }
+      .btn-primary:hover, .btn-secondary:hover { translate: 0 -2px; box-shadow: 0 10px 22px rgba(0,0,0,.14); }
+      button:active, .btn-primary:active, .btn-secondary:active { scale: .95; transition-duration: .08s; }
+    }
+    .ripple-clip { position: fixed; overflow: hidden; pointer-events: none; z-index: 190; }
+    .ripple-clip i { position: absolute; border-radius: 50%; background: currentColor; }
+  </style>
+  <script>
+    // Gerak: muncul saat digulir, garis kemajuan, dan umpan balik tombol.
+    (() => {
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const bar = document.createElement('div');
+      bar.className = 'scroll-progress';
+      document.body.append(bar);
+      const nav = document.querySelector('.navbar');
+      const onScroll = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+        nav?.classList.toggle('scrolled', scrollY > 8);
+      };
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+      if (calm) return;
+
+      // Tautan "Lihat Cara Kerja" meluncur, tidak melompat.
+      document.addEventListener('click', e => {
+        const link = e.target.closest('a[href^="#"]');
+        const target = link && link.hash.length > 1 && document.querySelector(link.hash);
+        if (!target) return;
+        e.preventDefault();
+        if (lenisInstance) lenisInstance.scrollTo(target, { offset: -70, duration: 1.2 });
+        else target.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Riak dari titik yang ditekan. Digambar di atas tombol, jadi tata letak tombol tidak berubah.
+      document.addEventListener('pointerdown', e => {
+        const btn = e.target.closest('button, .btn-primary, .btn-secondary');
+        if (!btn || btn.disabled) return;
+        const r = btn.getBoundingClientRect(), css = getComputedStyle(btn);
+        const clip = document.createElement('div'), dot = document.createElement('i');
+        clip.className = 'ripple-clip';
+        Object.assign(clip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: css.borderRadius, color: css.color });
+        const size = Math.hypot(r.width, r.height) * 2;
+        Object.assign(dot.style, { width: size + 'px', height: size + 'px', left: e.clientX - r.left - size / 2 + 'px', top: e.clientY - r.top - size / 2 + 'px' });
+        clip.append(dot);
+        (btn.closest('dialog') || document.body).append(clip);
+        dot.animate([{ transform: 'scale(0)', opacity: .28 }, { transform: 'scale(1)', opacity: 0 }], { duration: 550, easing: 'ease-out' })
+          .finished.then(() => clip.remove());
+      });
+
+      // Elemen muncul mengalir berurutan saat masuk layar. Memakai `translate` agar efek hover tetap jalan.
+      const items = document.querySelectorAll('.hero > div:first-child > *, .hero-stage, .story-step, .preview-pane, .closing-card, .footer-inner, .split-stage > *');
+      const io = new IntersectionObserver(entries => {
+        entries.filter(en => en.isIntersecting).forEach((en, i) => {
+          const el = en.target;
+          io.unobserve(el);
+          el.animate([{ opacity: 0, translate: '0 34px' }, { opacity: 1, translate: '0 0' }],
+            { duration: 700, delay: i * 90, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+          el.style.opacity = '';
+        });
+      }, { threshold: 0.08 });
+      items.forEach(el => { el.style.opacity = '0'; io.observe(el); });
+    })();
+  </script>
+</body>
+</html>
