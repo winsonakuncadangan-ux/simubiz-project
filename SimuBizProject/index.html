@@ -895,6 +895,16 @@
       margin-bottom: 8px;
     }
 
+    .ws-empty-note {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     .ws-chat-item {
       width: 100%;
       text-align: left;
@@ -1952,16 +1962,16 @@
     <div class="workspace-shell">
       <aside class="ws-sidebar">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:14px;">Recent Chat</strong>
-          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">New +</button>
+          <strong style="font-size:14px;">Proyek Saya</strong>
+          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">Buat +</button>
         </div>
         <div>
           <div class="ws-group-title">Usaha</div>
-          <button class="ws-chat-item" onclick="switchProject('Warung Kopi Senja', 4500000, 65, 18000, 520000); go('ws-biz')">Warung Kopi Senja</button>
+          <p class="ws-empty-note">Belum ada usaha tersimpan.</p>
         </div>
         <div>
           <div class="ws-group-title">Ide</div>
-          <button class="ws-chat-item active" id="ideaChatSidebarItem">Eksplorasi: Kuliner</button>
+          <p class="ws-empty-note">Mulai eksplorasi ide baru untuk melihatnya di sini.</p>
         </div>
       </aside>
 
@@ -2031,17 +2041,16 @@
     <div class="workspace-shell">
       <aside class="ws-sidebar">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:14px;">Recent Chat</strong>
-          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">New +</button>
+          <strong style="font-size:14px;">Proyek Saya</strong>
+          <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">Buat +</button>
         </div>
         <div>
           <div class="ws-group-title">Usaha</div>
-          <button class="ws-chat-item active" data-proj="Warung Kopi Senja" onclick="switchProject('Warung Kopi Senja', 4500000, 65, 18000, 520000, this)">Warung Kopi Senja</button>
-          <button class="ws-chat-item" data-proj="Laundry Kilat IPB" onclick="switchProject('Laundry Kilat IPB', 7500000, 45, 22000, 420000, this)">Laundry Kilat IPB</button>
+          <p class="ws-empty-note">Belum ada usaha tersimpan.</p>
         </div>
         <div>
           <div class="ws-group-title">Ide</div>
-          <button class="ws-chat-item" data-proj="Riset Matcha Booth" onclick="switchProject('Riset Matcha Booth', 3800000, 55, 20000, 460000, this)">Riset Matcha Booth</button>
+          <p class="ws-empty-note">Belum ada ide tersimpan.</p>
         </div>
       </aside>
 
