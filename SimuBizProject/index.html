@@ -1940,7 +1940,7 @@
       </div>
 
       <div class="choice-grid-2">
-        <button class="choice-card" onclick="go('ws-biz')">
+        <button class="choice-card" onclick="startBusinessConsultation()">
           <div class="choice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
           <div class="choice-title">Belum, Konsul AI Dulu</div>
           <div class="choice-note">Bahas modal, target pelanggan, dan biarkan AI memprediksi datanya.</div>
@@ -1967,11 +1967,11 @@
         </div>
         <div>
           <div class="ws-group-title">Usaha</div>
-          <p class="ws-empty-note">Belum ada usaha tersimpan.</p>
+          <div class="ws-project-list" data-project-list="business"></div>
         </div>
         <div>
           <div class="ws-group-title">Ide</div>
-          <p class="ws-empty-note">Mulai eksplorasi ide baru untuk melihatnya di sini.</p>
+          <div class="ws-project-list" data-project-list="idea"></div>
         </div>
       </aside>
 
@@ -2000,7 +2000,7 @@
             </div>
 
             <div class="chat-stream" id="ideaChatStream">
-              <div class="msg ai">Halo! Ceritakan berapa modal awal yang kamu punya dan area jualanmu, nanti saya siapkan 3 opsi usaha beserta untung-ruginya.</div>
+              <div class="msg ai" id="ideaWelcome">Ceritakan minat, modal, dan sumber daya yang kamu punya. Aku akan bantu mengeksplorasi ide usaha dari informasi itu.</div>
             </div>
           </div>
 
@@ -2046,11 +2046,11 @@
         </div>
         <div>
           <div class="ws-group-title">Usaha</div>
-          <p class="ws-empty-note">Belum ada usaha tersimpan.</p>
+          <div class="ws-project-list" data-project-list="business"></div>
         </div>
         <div>
           <div class="ws-group-title">Ide</div>
-          <p class="ws-empty-note">Belum ada ide tersimpan.</p>
+          <div class="ws-project-list" data-project-list="idea"></div>
         </div>
       </aside>
 
@@ -2067,7 +2067,7 @@
 
           <div class="ws-scroll-area">
             <div>
-              <h1 class="stage-title" id="wsBizTitle" style="margin-bottom:4px;">Halo Warung Kopi Senja!</h1>
+              <h1 class="stage-title" id="wsBizTitle" style="margin-bottom:4px;">Konsultasi Rencana Usaha</h1>
               <p class="stage-sub" style="margin-bottom:12px;">Hasil obrolan otomatis mengisi prediksi samar di formulir simulasi.</p>
             </div>
 
@@ -2079,7 +2079,7 @@
             </div>
 
             <div class="chat-stream" id="bizChatStream">
-              <div class="msg ai">Selamat datang kembali! Berdasarkan rencana awalmu, estimasi modal Rp 4.500.000 dengan jam buka 08:00–21:00. Mau kita sesuaikan dulu atau langsung masuk ke formulir simulasi?</div>
+              <div class="msg ai" id="bizWelcome">Ceritakan ide atau rencana usaha yang ingin kamu bahas. Setelah cukup jelas, kita bisa lanjut meninjau asumsi di formulir simulasi.</div>
             </div>
           </div>
 
@@ -2127,17 +2127,6 @@
 
         <div class="form-card">
           <div class="form-banner"><span><strong>Contoh data simulasi (dummy).</strong> Ubah semua nilai sesuai asumsi yang ingin diuji. Hasil bukan prediksi pasar.</span></div>
-          <div style="margin: 14px 0;">
-            <h2 class="preview-head">Belum punya ide usaha?</h2>
-            <p class="preview-sub">Ceritakan minat dan sumber daya yang kamu punya. Pencocokan ini memakai tiga pola awal di katalog, bukan data permintaan pasar.</p>
-            <div class="form-grid">
-              <div class="field-group full"><label class="field-label" for="fInterests">Minat atau keterampilan (pisahkan dengan koma)</label><input class="ghost-input" id="fInterests" value="memasak, produksi" placeholder="contoh: memasak, jualan online" /></div>
-              <div class="field-group full"><label class="field-label" for="fResources">Peralatan/tempat yang sudah ada (pisahkan dengan koma)</label><input class="ghost-input" id="fResources" value="alat masak dasar, akses dapur" placeholder="contoh: alat masak, dapur, pemasok" /></div>
-              <div class="field-group"><label class="field-label" for="fAvailableHours">Waktu tersedia per hari (jam)</label><input class="ghost-input mono" id="fAvailableHours" type="number" min="0" max="24" value="4" /></div>
-            </div>
-            <button class="btn-secondary" type="button" onclick="matchIdeaPatterns()">Cocokkan pola usaha</button>
-            <div id="mvpIdeas" class="preview-list" hidden style="margin-top:14px;" aria-live="polite"></div>
-          </div>
           <div class="form-grid">
             <div class="field-group full"><label class="field-label" for="fBizName">Nama/ide usaha</label><input class="ghost-input" id="fBizName" value="Camilan pre-order" maxlength="80" /></div>
             <div class="field-group"><label class="field-label" for="fCapital">Modal tersedia (Rp)</label><input class="ghost-input mono" id="fCapital" type="number" min="0" value="3000000" /></div>
@@ -2154,6 +2143,7 @@
           <button class="btn-primary" type="button" onclick="reviewMvpSimulation()">Tinjau asumsi</button>
           <div id="mvpReview" class="preview-list" hidden style="margin-top:18px;" aria-live="polite"></div>
           <div id="mvpResults" class="preview-list" hidden style="margin-top:18px;" aria-live="polite"></div>
+          <button id="openPixelSimulationBtn" class="btn-primary" type="button" hidden style="margin-top:14px;" onclick="openPixelSimulationFromForm()">Jalankan simulasi harian di dunia pixel</button>
           <div hidden aria-hidden="true">
             <input id="fTarget" value="" /><input id="fHours" value="" />
             <input id="fStock" value="20" /><input id="fDailyCap" value="0" />
@@ -3059,6 +3049,7 @@
       initWorkspaceSnow('snowBiz');
       renderAuthUI();
       updateApiKeyBadge();
+    renderSavedProjects();
       updateFormBlueprint();
     });
 
@@ -3250,8 +3241,25 @@
     function selectCategory(cat) {
       state.selectedCategory = cat;
       document.getElementById('ideaContextLabel').textContent = 'Kategori dipilih: ' + cat;
-      document.getElementById('ideaChatSidebarItem').textContent = 'Eksplorasi: ' + cat;
+      const stream = document.getElementById('ideaChatStream');
+      stream.replaceChildren();
+      const welcome = document.createElement('div');
+      welcome.className = 'msg ai';
+      welcome.textContent = `Kita mulai eksplorasi ide di bidang ${cat}. Ceritakan modal, minat, waktu, dan sumber daya yang kamu punya supaya rekomendasinya lebih sesuai.`;
+      stream.appendChild(welcome);
       go('ws-idea');
+    }
+
+    function startBusinessConsultation() {
+      state.bizName = '';
+      const stream = document.getElementById('bizChatStream');
+      stream.replaceChildren();
+      const welcome = document.createElement('div');
+      welcome.className = 'msg ai';
+      welcome.textContent = 'Kita mulai dari rencana baru. Ceritakan ide usaha, modal, lokasi, dan data yang sudah kamu punya. Aku akan bantu merapikan asumsi sebelum simulasi.';
+      stream.appendChild(welcome);
+      document.getElementById('wsBizTitle').textContent = 'Konsultasi Rencana Usaha';
+      go('ws-biz');
     }
 
     function switchProject(name, capital, stock, price, dailyCap, btnEl) {
@@ -3587,6 +3595,69 @@
       container.appendChild(row);
     }
 
+    const PROJECT_STORAGE_KEY = 'simubiz-projects-v1';
+    let activeProjectId = null;
+
+    function loadSavedProjects() {
+      try { return JSON.parse(localStorage.getItem(PROJECT_STORAGE_KEY) || '[]'); }
+      catch (_) { return []; }
+    }
+
+    function renderSavedProjects() {
+      document.querySelectorAll('[data-project-list]').forEach(list => {
+        const kind = list.dataset.projectList;
+        const projects = loadSavedProjects().filter(item => item.kind === kind);
+        list.replaceChildren();
+        if (!projects.length) {
+          const empty = document.createElement('p');
+          empty.className = 'ws-empty-note';
+          empty.textContent = kind === 'business' ? 'Belum ada usaha tersimpan.' : 'Belum ada ide tersimpan.';
+          list.appendChild(empty);
+          return;
+        }
+        projects.forEach(project => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ws-chat-item';
+          button.textContent = project.data.businessName || 'Usaha baru';
+          button.addEventListener('click', () => openSavedProject(project.id));
+          list.appendChild(button);
+        });
+      });
+    }
+
+    function saveCurrentProject(data) {
+      const projects = loadSavedProjects();
+      const id = activeProjectId || `project-${Date.now()}`;
+      const next = { id, kind: 'business', data, updatedAt: new Date().toISOString() };
+      const index = projects.findIndex(item => item.id === id);
+      if (index >= 0) projects[index] = next; else projects.unshift(next);
+      localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects.slice(0, 30)));
+      activeProjectId = id;
+      renderSavedProjects();
+    }
+
+    function openSavedProject(id) {
+      const project = loadSavedProjects().find(item => item.id === id);
+      if (!project) return;
+      activeProjectId = project.id;
+      const d = project.data;
+      const map = { fBizName:'businessName', fCapital:'availableCapital', fStartupCost:'startupCost', fPrice:'pricePerUnit', fUnitCost:'variableCostPerUnit', fFixedMonthly:'fixedMonthly', fDaysOpen:'operatingDays', fCapacity:'capacityPerDay', fScenarioLow:null, fScenarioBase:null, fScenarioHigh:null };
+      Object.entries(map).forEach(([id,key]) => {
+        const input=document.getElementById(id);
+        if (id==='fScenarioLow') input.value=d.unitsPerDay.low;
+        else if (id==='fScenarioBase') input.value=d.unitsPerDay.base;
+        else if (id==='fScenarioHigh') input.value=d.unitsPerDay.high;
+        else input.value=d[key];
+      });
+      window.pendingMvpSimulation = d;
+      document.getElementById('mvpReview').hidden = true;
+      document.getElementById('mvpResults').hidden = true;
+      document.getElementById('openPixelSimulationBtn').hidden = true;
+      updateFormBlueprint();
+      go('form');
+    }
+
     function reviewMvpSimulation() {
       const review = document.getElementById('mvpReview');
       const results = document.getElementById('mvpResults');
@@ -3666,6 +3737,8 @@
         renderSafeMarkdown(agentNote, agentData.explanation || (agentData.mode === 'gemini' ? 'Penjelasan dari agen AI.' : 'Mode lokal; Gemini belum dikonfigurasi.'));
         results.appendChild(agentNote);
         results.hidden = false;
+        saveCurrentProject(window.pendingMvpSimulation);
+        document.getElementById('openPixelSimulationBtn').hidden = false;
         button.textContent = 'Asumsi disetujui';
       } catch (error) {
         button.disabled = false;
@@ -3680,6 +3753,18 @@
 
     function startSimulation() {
       reviewMvpSimulation();
+    }
+
+    function openPixelSimulationFromForm() {
+      if (!window.pendingMvpSimulation) return;
+      const d = window.pendingMvpSimulation;
+      state.bizName = d.businessName || 'Usaha baru';
+      state.initialCapital = d.availableCapital;
+      document.getElementById('simBizHeading').textContent = state.bizName;
+      document.getElementById('ctrlPrice').value = d.pricePerUnit;
+      document.getElementById('ctrlStock').value = d.capacityPerDay;
+      document.getElementById('ctrlDailyCap').value = Math.round(d.fixedMonthly / Math.max(1, d.operatingDays));
+      go('sim');
     }
 
     function readPixelGameSettings() {
