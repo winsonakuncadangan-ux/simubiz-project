@@ -3629,12 +3629,30 @@
     function saveCurrentProject(data) {
       const projects = loadSavedProjects();
       const id = activeProjectId || `project-${Date.now()}`;
-      const next = { id, kind: 'business', data, updatedAt: new Date().toISOString() };
       const index = projects.findIndex(item => item.id === id);
+      const previous = index >= 0 ? projects[index] : null;
+      const next = { id, kind: 'business', data: { ...(previous?.data || {}), ...data }, updatedAt: new Date().toISOString() };
       if (index >= 0) projects[index] = next; else projects.unshift(next);
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects.slice(0, 30)));
       activeProjectId = id;
       renderSavedProjects();
+    }
+
+    function savePixelProgress(dailyCost, netToday) {
+      const existing = loadSavedProjects().find(item => item.id === activeProjectId);
+      const base = existing?.data || window.pendingMvpSimulation || {
+        businessName: state.bizName || 'Usaha baru', availableCapital: state.initialCapital,
+        startupCost: 0, pricePerUnit: Number(document.getElementById('ctrlPrice').value) || state.price,
+        variableCostPerUnit: 0, fixedMonthly: dailyCost, operatingDays: 1,
+        capacityPerDay: Number(document.getElementById('ctrlStock').value) || state.stockLeft,
+        unitsPerDay: { low: 0, base: state.buyersToday, high: 0 }
+      };
+      const dailyHistory = [...(base.pixelSimulation?.dailyHistory || []), {
+        day: state.simDay, unitsSold: state.buyersToday, revenue: state.revToday,
+        dailyCost, net: netToday, stockLeft: state.stockLeft, cash: state.cash,
+        savedAt: new Date().toISOString()
+      }].slice(-90);
+      saveCurrentProject({ ...base, businessName: state.bizName || base.businessName, pixelSimulation: { dailyHistory, lastDay: state.simDay } });
     }
 
     function openSavedProject(id) {
@@ -3652,8 +3670,26 @@
       });
       window.pendingMvpSimulation = d;
       document.getElementById('mvpReview').hidden = true;
-      document.getElementById('mvpResults').hidden = true;
-      document.getElementById('openPixelSimulationBtn').hidden = true;
+      const results = document.getElementById('mvpResults');
+      results.replaceChildren();
+      const history = d.pixelSimulation?.dailyHistory || [];
+      if (history.length) {
+        const heading = document.createElement('h2');
+        heading.className = 'preview-head';
+        heading.textContent = 'Riwayat simulasi dunia pixel';
+        results.appendChild(heading);
+        history.slice(-10).reverse().forEach(day => {
+          addMvpRow(results, `Hari ke-${day.day}`, `${day.unitsSold} unit terjual · omzet ${formatMvpMoney(day.revenue)} · hasil bersih ${formatMvpMoney(day.net)}`);
+        });
+        const note = document.createElement('p');
+        note.className = 'preview-sub';
+        note.textContent = 'Riwayat tersimpan di browser ini.';
+        results.appendChild(note);
+        results.hidden = false;
+      } else {
+        results.hidden = true;
+      }
+      document.getElementById('openPixelSimulationBtn').hidden = false;
       updateFormBlueprint();
       go('form');
     }
@@ -3970,6 +4006,7 @@
         document.getElementById('eodMeta').textContent = `${state.buyersToday} pembeli • Omzet Rp ${state.revToday.toLocaleString('id-ID')} • Laba bersih ${sign}Rp ${netToday.toLocaleString('id-ID')} • Sisa stok ${state.stockLeft}`;
         document.getElementById('eodContinueBtn').textContent = `Lanjutkan ke Hari ke-${state.simDay + 1}`;
         document.getElementById('eodBanner').classList.add('visible');
+        savePixelProgress(dailyCap, netToday);
         document.getElementById('simPlayBtn').textContent = 'Lanjutkan';
         if (window.currentAgentPixelDay) {
           const agentPanel = document.getElementById('agentGamePlan');
