@@ -935,6 +935,30 @@
       color: var(--white);
     }
 
+    .ws-project-row { display:flex; align-items:stretch; gap:4px; }
+    .ws-project-row .ws-chat-item { flex:1; width:auto; min-width:0; }
+    .ws-project-delete {
+      flex:0 0 36px;
+      align-self:flex-start;
+      min-height:36px;
+      margin:8px 0 4px;
+      padding:0;
+      border:1px solid var(--border-subtle);
+      border-radius:10px;
+      display:grid;
+      place-items:center;
+      color:var(--text-muted);
+      background:transparent;
+      cursor:pointer;
+      transition:color 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+    .ws-project-delete:hover, .ws-project-delete:focus-visible {
+      color:#a23520;
+      background:rgba(184, 65, 31, 0.1);
+      border-color:rgba(184, 65, 31, 0.35);
+    }
+    .ws-project-delete svg { width:16px; height:16px; }
+
     .ws-main {
       position: relative;
       background: var(--bg-white);
@@ -3827,15 +3851,67 @@
           return;
         }
         projects.forEach(project => {
+          const row = document.createElement('div');
+          row.className = 'ws-project-row';
           const button = document.createElement('button');
           button.type = 'button';
-          button.className = 'ws-chat-item';
+          button.className = 'ws-chat-item' + (project.id === (activeChatProjectId || activeProjectId) ? ' active' : '');
           const fallback = project.data.category ? (project.data.mode === 'idea' ? `Eksplorasi ${project.data.category}` : `Rencana ${project.data.category}`) : 'Rencana usaha';
           button.textContent = project.data.title || (project.data.businessName && !['Rencana usaha baru', 'Usaha baru'].includes(project.data.businessName) ? project.data.businessName : fallback);
           button.addEventListener('click', () => openSavedProject(project.id));
-          list.appendChild(button);
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'ws-project-delete';
+          remove.setAttribute('aria-label', `Hapus chat ${button.textContent} beserta data simulasi`);
+          remove.title = 'Hapus chat dan data simulasi';
+          remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>';
+          remove.addEventListener('click', event => { event.stopPropagation(); deleteSavedProject(project.id); });
+          row.append(button, remove);
+          list.appendChild(row);
         });
       });
+    }
+
+    function deleteSavedProject(id) {
+      const projects = loadSavedProjects();
+      const project = projects.find(item => item.id === id);
+      if (!project) return;
+      const projectName = project.data?.title || project.data?.businessName || 'chat ini';
+      if (!window.confirm(`Hapus “${projectName}” beserta percakapan, data simulasi, hasil, dan riwayat game yang tersimpan? Tindakan ini tidak bisa dibatalkan.`)) return;
+
+      const remaining = projects.filter(item => item.id !== id);
+      localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(remaining));
+      const wasActive = id === activeChatProjectId || id === activeProjectId;
+      renderSavedProjects();
+      if (!wasActive) return;
+
+      activeChatProjectId = null;
+      activeProjectId = null;
+      window.pendingMvpSimulation = null;
+      stopSimulationLoop();
+      const nextProject = remaining.find(item => ['workspace', 'idea', 'business'].includes(item.kind));
+      if (nextProject) {
+        openSavedProject(nextProject.id);
+        return;
+      }
+
+      state.bizName = '';
+      state.selectedBusinessIdea = '';
+      state.hasBusinessIdea = false;
+      state.selectedCategory = 'Kuliner & Minuman';
+      state.businessType = 'rumahan';
+      document.getElementById('wsBizTitle').textContent = 'Chat & Simulasi';
+      document.getElementById('bizChatStream').replaceChildren();
+      appendMsg('bizChatStream', 'Chat dan data simulasinya sudah dihapus. Tekan “Buat +” untuk memulai chat baru.', 'ai');
+      document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input').forEach(input => { input.value = ''; delete input.dataset.ghost; });
+      document.getElementById('mvpReview').replaceChildren();
+      document.getElementById('mvpReview').hidden = true;
+      document.getElementById('mvpResults').replaceChildren();
+      document.getElementById('mvpResults').hidden = true;
+      document.getElementById('openPixelSimulationBtn').hidden = true;
+      document.getElementById('continuePixelModeBtn').hidden = true;
+      applyBusinessTypeOptions();
+      setWorkspaceMode('chat', { navigate: false });
     }
 
     function saveChatProject(mode) {
@@ -3944,6 +4020,7 @@
       document.getElementById('openPixelSimulationBtn').hidden = !d.calculationResult;
       document.getElementById('continuePixelModeBtn').hidden = !hasResumablePixelSimulation(d);
       updateFormBlueprint();
+      renderSavedProjects();
       setWorkspaceMode(d.calculationResult ? 'simulation' : 'chat');
     }
 
