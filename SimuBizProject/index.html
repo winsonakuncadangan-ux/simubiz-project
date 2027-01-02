@@ -3064,9 +3064,13 @@
       document.getElementById('workspaceSimulationModeBtn')?.classList.toggle('active', !chat);
       document.getElementById('workspaceComposerMode').textContent = chat ? 'Chat membantu menyiapkan data simulasi' : 'Mode simulasi';
       const project = loadSavedProjects().find(item => item.id === (activeChatProjectId || activeProjectId));
-      document.getElementById('continuePixelModeBtn').hidden = !project?.data?.pixelSimulation;
+      document.getElementById('continuePixelModeBtn').hidden = !hasResumablePixelSimulation(project?.data);
       if (options.navigate !== false && state.currentView !== 'ws-biz') go('ws-biz');
       if (!chat) updateFormBlueprint();
+    }
+
+    function hasResumablePixelSimulation(data) {
+      return Boolean(data?.pixelSimulation?.resumeState && (data.calculationResult || data.pixelSimulation.dailyHistory?.length));
     }
 
     /* ==================== INIT & NAVIGATION ==================== */
@@ -3861,7 +3865,7 @@
         results.hidden = true;
       }
       document.getElementById('openPixelSimulationBtn').hidden = !d.calculationResult;
-      document.getElementById('continuePixelModeBtn').hidden = !d.pixelSimulation;
+      document.getElementById('continuePixelModeBtn').hidden = !hasResumablePixelSimulation(d);
       updateFormBlueprint();
       setWorkspaceMode(d.calculationResult ? 'simulation' : 'chat');
     }
@@ -4015,12 +4019,11 @@
       if (base) saveCurrentProject({ ...base, pixelSimulation: { ...(base.pixelSimulation || {}), status: 'paused', settings: readPixelGameSettings(), hourlySales: window.currentAgentPixelDay?.hourlySales || base.pixelSimulation?.hourlySales || null, resumeState: { simDay: state.simDay, simHour: state.simHour, cash: state.cash, revToday: state.revToday, buyersToday: state.buyersToday, stockLeft: state.stockLeft, simEndedDay: state.simEndedDay } } });
       setWorkspaceMode('chat');
       go('ws-biz');
-      document.getElementById('continuePixelModeBtn').hidden = !base;
     }
 
     function continuePixelSimulation() {
       const project = loadSavedProjects().find(item => item.id === (activeChatProjectId || activeProjectId));
-      if (!project?.data?.pixelSimulation) return;
+      if (!hasResumablePixelSimulation(project?.data)) return;
       const d = project.data;
       activeChatProjectId = project.id; activeProjectId = project.id;
       window.pendingMvpSimulation = d;
