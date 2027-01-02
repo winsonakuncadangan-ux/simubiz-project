@@ -877,11 +877,17 @@
       align-items: stretch;
     }
 
+    @media (min-width: 961px) {
+      .workspace-shell { height: calc(100dvh - 132px); min-height: 520px; margin-bottom: 28px; }
+    }
+
     .ws-sidebar {
       background: var(--bg-white);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
       padding: 18px;
+      min-height: 0;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -934,7 +940,7 @@
       background: var(--bg-white);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      min-height: 600px;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -967,6 +973,7 @@
       display: flex;
       flex-direction: column;
       height: 100%;
+      min-height: 0;
       padding: 20px 24px;
     }
 
@@ -1001,7 +1008,8 @@
       flex-direction: column;
       gap: 16px;
       overflow-y: auto;
-      max-height: 410px;
+      min-height: 0;
+      overscroll-behavior: contain;
     }
 
     .shortcut-grid {
@@ -1030,6 +1038,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      flex: 0 0 auto;
     }
 
     .msg {
@@ -1107,12 +1116,62 @@
       gap: 10px;
     }
 
-    .composer-box input {
+    .composer-box textarea {
       border: none;
       background: transparent;
       font-size: 15px;
+      font-family: inherit;
+      line-height: 1.5;
       outline: none;
       width: 100%;
+      min-height: 24px;
+      max-height: 160px;
+      height: 24px;
+      padding: 0;
+      color: var(--text-primary);
+      resize: none;
+      overflow-y: hidden;
+      caret-color: var(--terracotta);
+    }
+
+    .composer-box textarea::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
+    }
+
+    body[data-theme="dark"] .composer-box {
+      border-color: rgba(220, 232, 210, 0.24);
+      background: linear-gradient(180deg, rgba(43, 55, 44, 0.98) 0%, rgba(33, 44, 35, 0.98) 100%);
+      box-shadow: inset 0 1px 5px rgba(255, 255, 255, 0.035), 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    body[data-theme="dark"] .composer-meta {
+      color: #d1dbcd;
+    }
+
+    body[data-theme="dark"] .msg.user {
+      background: #3b553e;
+      color: #f6f8f2;
+    }
+
+    body[data-theme="dark"] .composer-meta .mono {
+      background: #354235 !important;
+      color: #edf2e8;
+    }
+
+    body[data-theme="dark"] .rich-text hr {
+      border-top-color: rgba(240, 245, 230, 0.2);
+    }
+
+    body[data-theme="dark"] .agent-game-panel {
+      border-color: var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    body[data-theme="dark"] .agent-step {
+      background: var(--bg-surface-strong);
+      color: var(--text-primary);
     }
 
     .composer-footer {
@@ -1599,6 +1658,9 @@
       .hero, .story-section, .split-stage, .sim-shell, .workspace-shell {
         grid-template-columns: 1fr;
       }
+      .workspace-shell { height: auto; min-height: 0; }
+      .workspace-shell .ws-main { min-height: min(72vh, 680px); }
+      .workspace-shell .ws-content-wrap { min-height: 640px; }
       .story-sticky, .split-preview {
         position: static;
       }
@@ -2036,7 +2098,7 @@
               <path d="M12 2 L14.4 9.2 L22 12 L14.4 14.8 L12 22 L9.6 14.8 L2 12 L9.6 9.2 Z" fill="#D4A359" stroke="#B58338" stroke-width="1" />
             </svg>
             <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat('idea')">
-              <input id="ideaInput" type="text" aria-label="Pesan eksplorasi ide" placeholder="Ketik pesan (misal: Modal saya 4 juta di area kampus)" />
+              <textarea id="ideaInput" rows="1" aria-label="Pesan eksplorasi ide" placeholder="Ketik pesan (misal: Modal saya 4 juta di area kampus)"></textarea>
               <div class="composer-footer">
                 <div class="composer-meta">
                   <span class="mono" style="background:var(--bg-surface); padding:3px 9px; border-radius:999px;">SimuBiz Agent</span>
@@ -2115,7 +2177,7 @@
               <path d="M12 2 L14.4 9.2 L22 12 L14.4 14.8 L12 22 L9.6 14.8 L2 12 L9.6 9.2 Z" fill="#D4A359" stroke="#B58338" stroke-width="1" />
             </svg>
             <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat(state.chatMode)">
-              <input id="bizInput" type="text" aria-label="Pesan konsultasi bisnis" placeholder="Ketik pesan (misal: Modal saya naik jadi 5 juta)" />
+              <textarea id="bizInput" rows="1" aria-label="Pesan konsultasi bisnis" placeholder="Ketik pesan (misal: Modal saya naik jadi 5 juta)"></textarea>
               <div class="composer-footer">
                 <div class="composer-meta">
                   <span class="mono" style="background:var(--bg-surface); padding:3px 9px; border-radius:999px;">SimuBiz Agent</span>
@@ -3099,6 +3161,8 @@
       if (formContent && simulationPanel) simulationPanel.appendChild(formContent);
       formSection?.remove();
       applyBusinessTypeOptions();
+      bindComposer(document.getElementById('ideaInput'));
+      bindComposer(document.getElementById('bizInput'));
       initWorkspaceSnow('snowIdea');
       initWorkspaceSnow('snowBiz');
       renderAuthUI();
@@ -3525,8 +3589,13 @@
       div.className = 'msg ' + role;
       if (role === 'ai') renderSafeMarkdown(div, text); else div.textContent = text;
       stream.appendChild(div);
-      stream.scrollTop = stream.scrollHeight;
+      scrollChatToBottom(stream);
       return div;
+    }
+
+    function scrollChatToBottom(stream) {
+      const scroller = stream?.closest('.ws-scroll-area');
+      if (scroller) requestAnimationFrame(() => { scroller.scrollTop = scroller.scrollHeight; });
     }
 
     async function sendMockChat(mode, promptText) {
@@ -3537,6 +3606,7 @@
       const pending = appendMsg(streamId, 'Menghitung analisis...', 'ai');
       const reply = await getAIReply(mode, promptText);
       renderSafeMarkdown(pending, reply);
+      scrollChatToBottom(pending.parentElement);
       if (!state.hasBusinessIdea) await appendCatalogMatchesFromChat();
       saveChatProject(projectMode);
     }
@@ -3575,15 +3645,34 @@
         });
         card.append(detail, choose); box.appendChild(card);
       });
-      stream.appendChild(box); stream.scrollTop = stream.scrollHeight;
+      stream.appendChild(box); scrollChatToBottom(stream);
     }
 
     function sendInputChat(mode) {
-      const inputEl = document.getElementById('bizInput');
+      const inputEl = document.getElementById(mode === 'idea' ? 'ideaInput' : 'bizInput');
       const val = inputEl.value.trim();
       if (!val) return;
       inputEl.value = '';
+      resizeComposer(inputEl);
       sendMockChat(mode, val);
+    }
+
+    function resizeComposer(inputEl) {
+      if (!inputEl) return;
+      inputEl.style.height = '24px';
+      inputEl.style.height = `${Math.min(inputEl.scrollHeight, 160)}px`;
+      inputEl.style.overflowY = inputEl.scrollHeight > 160 ? 'auto' : 'hidden';
+    }
+
+    function bindComposer(inputEl) {
+      if (!inputEl) return;
+      inputEl.addEventListener('input', () => resizeComposer(inputEl));
+      inputEl.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+        event.preventDefault();
+        inputEl.closest('form')?.requestSubmit();
+      });
+      resizeComposer(inputEl);
     }
 
     /* ==================== SIMULATION ENGINE (SLOWER + CONTINUE BUTTON) ==================== */
