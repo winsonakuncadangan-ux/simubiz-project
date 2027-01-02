@@ -959,6 +959,19 @@
     }
     .ws-project-delete svg { width:16px; height:16px; }
 
+    .ws-empty-workspace {
+      flex:1;
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:32px 20px;
+    }
+    .ws-empty-workspace h1 { margin-bottom:6px; }
+    .ws-empty-workspace p { max-width:440px; margin:0 0 18px; color:var(--text-secondary); }
+
     .ws-main {
       position: relative;
       background: var(--bg-white);
@@ -2167,6 +2180,12 @@
             </div>
           </div>
 
+          <div class="ws-empty-workspace" id="workspaceEmptyState" hidden>
+            <h1 class="stage-title">Belum ada chat</h1>
+            <p>Buat chat baru untuk mulai menyusun ide usaha dan menyiapkan data simulasi.</p>
+            <button type="button" class="btn-primary" onclick="go('q1')">Buat chat baru</button>
+          </div>
+
           <div class="ws-scroll-area">
             <div>
               <h1 class="stage-title" id="wsBizTitle" style="margin-bottom:4px;">Konsultasi Rencana Usaha</h1>
@@ -3141,6 +3160,7 @@
       document.getElementById('workspaceComposerMode').textContent = chat ? 'Chat membantu menyiapkan data simulasi' : 'Mode simulasi';
       const project = loadSavedProjects().find(item => item.id === (activeChatProjectId || activeProjectId));
       document.getElementById('continuePixelModeBtn').hidden = !hasResumablePixelSimulation(project?.data);
+      if (!loadSavedProjects().some(item => ['workspace', 'idea', 'business'].includes(item.kind))) setWorkspaceEmptyState(true);
       if (options.navigate !== false && state.currentView !== 'ws-biz') go('ws-biz');
       if (!chat) updateFormBlueprint();
     }
@@ -3889,10 +3909,12 @@
     }
 
     function renderSavedProjects() {
+      let hasWorkspaceProjects = false;
       document.querySelectorAll('[data-project-list]').forEach(list => {
         const kind = list.dataset.projectList;
         const all = loadSavedProjects();
         const projects = kind === 'workspace' ? all.filter(item => ['workspace', 'idea', 'business'].includes(item.kind)) : all.filter(item => item.kind === kind);
+        if (kind === 'workspace') hasWorkspaceProjects = projects.length > 0;
         list.replaceChildren();
         if (!projects.length) {
           const empty = document.createElement('p');
@@ -3921,6 +3943,17 @@
           list.appendChild(row);
         });
       });
+      setWorkspaceEmptyState(!hasWorkspaceProjects);
+    }
+
+    function setWorkspaceEmptyState(isEmpty) {
+      const empty = document.getElementById('workspaceEmptyState');
+      if (!empty) return;
+      empty.hidden = !isEmpty;
+      document.querySelector('#view-ws-biz .ws-scroll-area').hidden = isEmpty;
+      document.querySelector('#view-ws-biz .composer-wrap').hidden = isEmpty;
+      document.querySelector('#view-ws-biz .workspace-mode-switch').hidden = isEmpty;
+      document.getElementById('workspaceSimulationPanel').hidden = isEmpty || state.chatMode !== 'simulation';
     }
 
     function deleteSavedProject(id) {
@@ -3953,7 +3986,6 @@
       state.businessType = 'tetap';
       document.getElementById('wsBizTitle').textContent = 'Chat & Simulasi';
       document.getElementById('bizChatStream').replaceChildren();
-      appendMsg('bizChatStream', 'Chat dan data simulasinya sudah dihapus. Tekan “Buat +” untuk memulai chat baru.', 'ai');
       document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input').forEach(input => { input.value = ''; delete input.dataset.ghost; });
       document.getElementById('mvpReview').replaceChildren();
       document.getElementById('mvpReview').hidden = true;
@@ -3963,6 +3995,7 @@
       document.getElementById('continuePixelModeBtn').hidden = true;
       applyBusinessTypeOptions();
       setWorkspaceMode('chat', { navigate: false });
+      setWorkspaceEmptyState(true);
     }
 
     function saveChatProject(mode) {
@@ -3983,6 +4016,7 @@
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
       activeChatProjectId = id;
       activeProjectId = id;
+      setWorkspaceEmptyState(false);
       renderSavedProjects();
     }
 
@@ -3996,6 +4030,7 @@
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects.slice(0, 30)));
       activeProjectId = id;
       activeChatProjectId = id;
+      setWorkspaceEmptyState(false);
       renderSavedProjects();
     }
 
