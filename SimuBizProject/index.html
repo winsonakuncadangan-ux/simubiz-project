@@ -1720,6 +1720,12 @@
     .rich-text p { margin: 0 0 .65em; } .rich-text h2,.rich-text h3 { margin: .7em 0 .3em; }
     .rich-text ul,.rich-text ol { margin: .25em 0 .7em; padding-left: 1.45em; }
     .rich-text hr { border:0; border-top:1px solid #ded9ce; margin:.65em 0; }
+    .pattern-source-details { margin-top:10px; padding:8px 10px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--bg-surface); font-size:12px; line-height:1.5; color:var(--text-secondary); }
+    .pattern-source-details summary { color:var(--text-primary); cursor:pointer; font-weight:600; }
+    .pattern-source-details ul { margin:8px 0 0; padding-left:18px; }
+    .pattern-source-details li + li { margin-top:8px; }
+    .pattern-source-details a { color:var(--text-primary); text-decoration:underline; text-underline-offset:2px; }
+    .source-limit { margin:4px 0 0; color:var(--text-muted); }
     .agent-game-panel { margin-top:14px; padding:14px; border:1px solid #ded9ce; border-radius:14px; background:rgba(255,255,255,.7); }
     .agent-game-panel .ctrl-input { width:100%; margin:7px 0 10px; }
     .agent-game-actions { display:flex; gap:8px; flex-wrap:wrap; }
@@ -2023,10 +2029,9 @@
         <p class="preview-sub" id="catPrevSub">Pilih bidang untuk mulai berdiskusi dengan AI.</p>
         <div class="preview-list">
         <div class="preview-row"><span>Rujukan klasifikasi</span><strong class="mono" id="catPrevModal">KBLI 2025</strong></div>
-        <div class="preview-row"><span>Konteks IMK industri</span><strong class="mono" id="catPrevMargin">BPS 2024</strong></div>
+        <div class="preview-row"><span>Sumber sektoral</span><strong class="mono" id="catPrevMargin">Per pola</strong></div>
         <div class="preview-row"><span>Contoh pola katalog</span><strong id="catPrevExample">Camilan pre-order · Minuman siap saji · Makanan rumahan</strong></div>
-        <p class="preview-sub" style="margin-top:14px">BPS IMK mencakup industri pengolahan. Sumber membantu klasifikasi dan konteks; harga, modal, margin, serta permintaan tetap perlu diverifikasi sesuai lokasi.</p>
-        <p class="preview-sub"><a href="https://www.bps.go.id/id/publication/2025/12/24/a9b2f130776c7bea36008556/indonesia-standard-industrial-classification-2025-.html" target="_blank" rel="noopener">KBLI 2025 BPS</a> · <a href="https://www.bps.go.id/id/publication/2025/09/16/a83f105e49377d0a7434e62a/profil-industri-mikro-dan-kecil-2024.html" target="_blank" rel="noopener">Profil IMK 2024 BPS</a></p>
+        <p class="preview-sub" style="margin-top:14px">Rujukan, cakupan, dan batas data ditampilkan pada tiap pola di chat. Harga, modal, margin, dan permintaan tetap perlu diverifikasi sesuai lokasi.</p>
         </div>
       </aside>
     </div>
@@ -2478,7 +2483,7 @@
       simRunning: false,
       hasBusinessIdea: false,
       chatMode: 'idea',
-      businessType: 'rumahan',
+      businessType: 'tetap',
       simEndedDay: false,
       simDay: 1,
       simHour: 8,
@@ -3105,8 +3110,9 @@
     function applyBusinessTypeOptions() {
       const threeModels = ['Kuliner & Minuman', 'Agribisnis & Pangan', 'Fashion & Aksesoris'].includes(state.selectedCategory);
       const models = threeModels
-        ? [['gerobak', 'Gerobak'], ['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan']]
-        : [['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan']];
+        ? [['gerobak', 'Gerobak'], ['tetap', 'Rumah / toko / ruko']]
+        : [['tetap', 'Rumah / toko / ruko']];
+      if (state.businessType === 'ruko' || state.businessType === 'rumahan') state.businessType = 'tetap';
       const select = document.getElementById('fBusinessType');
       if (select) {
         select.replaceChildren();
@@ -3393,7 +3399,8 @@
       state.selectedBusinessIdea = '';
       state.bizName = '';
       state.selectedCategory = 'Kuliner & Minuman';
-      state.businessType = 'rumahan';
+      state.businessType = 'tetap';
+      state.bannerText = '';
       activeProjectId = null;
       activeChatProjectId = null;
       window.pendingMvpSimulation = null;
@@ -3644,6 +3651,7 @@
         const name = document.createElement('strong'); name.textContent = pattern.name;
         const notes = document.createElement('p'); notes.className = 'preview-sub'; notes.textContent = pattern.matchReasons?.length ? pattern.matchReasons.join(' · ') : 'Belum ada tag yang cukup untuk menilai kecocokan; tinjau secara manual.';
         detail.append(name, notes);
+        appendPatternSourceDetails(detail, pattern);
         const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'btn-secondary'; choose.textContent = state.selectedBusinessIdea === pattern.name ? 'Dipilih' : 'Pilih ide';
         choose.addEventListener('click', () => {
           state.selectedBusinessIdea = pattern.name; state.bizName = pattern.name;
@@ -3656,6 +3664,46 @@
         card.append(detail, choose); box.appendChild(card);
       });
       stream.appendChild(box); scrollChatToBottom(stream);
+    }
+
+    function appendPatternSourceDetails(parent, pattern) {
+      if (!Array.isArray(pattern.sources) || !pattern.sources.length) return;
+      const details = document.createElement('details');
+      details.className = 'pattern-source-details';
+      const summary = document.createElement('summary');
+      summary.textContent = `Sumber acuan (${pattern.sources.length})`;
+      details.appendChild(summary);
+      const list = document.createElement('ul');
+      pattern.sources.forEach(source => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = source.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = source.name;
+        item.appendChild(link);
+        if (source.date) item.appendChild(document.createTextNode(` · ${source.date}`));
+        if (source.role) {
+          const role = document.createElement('div');
+          role.textContent = source.role;
+          item.appendChild(role);
+        }
+        if (source.limit) {
+          const limit = document.createElement('div');
+          limit.className = 'source-limit';
+          limit.textContent = `Batas: ${source.limit}`;
+          item.appendChild(limit);
+        }
+        list.appendChild(item);
+      });
+      details.appendChild(list);
+      if (pattern.evidenceScope) {
+        const note = document.createElement('p');
+        note.className = 'source-limit';
+        note.textContent = pattern.evidenceScope;
+        details.appendChild(note);
+      }
+      parent.appendChild(details);
     }
 
     function sendInputChat(mode) {
@@ -3742,6 +3790,7 @@
           validation.className = 'preview-sub';
           validation.textContent = 'Cek sebelum simulasi: ' + pattern.validate.join(', ');
           details.append(category, name, reason, resources, costs, validation);
+          appendPatternSourceDetails(details, pattern);
           const choose = document.createElement('button');
           choose.type = 'button';
           choose.className = 'btn-secondary';
@@ -3771,6 +3820,8 @@
       activeProjectId = activeChatProjectId;
       window.pendingMvpSimulation = null;
       window.selectedBusinessPattern = null;
+      state.businessType = 'tetap';
+      state.bannerText = '';
       state.bizName = String(businessName || state.selectedBusinessIdea || '').trim();
       document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input').forEach(input => {
         input.value = '';
@@ -3899,7 +3950,7 @@
       state.selectedBusinessIdea = '';
       state.hasBusinessIdea = false;
       state.selectedCategory = 'Kuliner & Minuman';
-      state.businessType = 'rumahan';
+      state.businessType = 'tetap';
       document.getElementById('wsBizTitle').textContent = 'Chat & Simulasi';
       document.getElementById('bizChatStream').replaceChildren();
       appendMsg('bizChatStream', 'Chat dan data simulasinya sudah dihapus. Tekan “Buat +” untuk memulai chat baru.', 'ai');
@@ -3973,7 +4024,7 @@
       const d = project.data;
       state.selectedCategory = d.category || state.selectedCategory;
       state.hasBusinessIdea = Boolean(d.hasBusinessIdea || d.mode === 'biz');
-      state.businessType = d.businessType || 'rumahan';
+      state.businessType = d.businessType === 'gerobak' ? 'gerobak' : 'tetap';
       state.bizName = d.businessName && !/^(Eksplorasi:|Rencana usaha baru|Rencana |Usaha baru)/.test(d.businessName) ? d.businessName : '';
       state.selectedBusinessIdea = d.businessName || '';
       document.getElementById('wsBizTitle').textContent = state.bizName || 'Chat & Simulasi';
@@ -4050,7 +4101,7 @@
         addMvpRow(review, 'Harga jual / biaya variabel per unit', `${formatMvpMoney(data.pricePerUnit)} / ${formatMvpMoney(data.variableCostPerUnit)}`);
         addMvpRow(review, 'Biaya tetap per bulan', formatMvpMoney(data.fixedMonthly));
         addMvpRow(review, 'Hari operasi / kapasitas harian', `${data.operatingDays} hari / ${data.capacityPerDay} unit`);
-        addMvpRow(review, 'Model tempat usaha', data.businessType === 'gerobak' ? 'Gerobak' : (data.businessType === 'ruko' ? 'Ruko / toko' : 'Rumahan / online'));
+        addMvpRow(review, 'Model tempat usaha', data.businessType === 'gerobak' ? 'Gerobak' : 'Rumah / toko / ruko');
         addMvpRow(review, 'Rata-rata penjualan (sepi / normal / ramai)', data.unitsPerDay.low == null ? 'Belum ada data; akan dihitung titik impas dan target perencanaan' : `${data.unitsPerDay.low} / ${data.unitsPerDay.base} / ${data.unitsPerDay.high} unit/hari`);
         const approve = document.createElement('button');
         approve.type = 'button';
@@ -4152,10 +4203,10 @@
       if (!window.pendingMvpSimulation) return;
       const d = window.pendingMvpSimulation;
       state.bizName = d.businessName || 'Usaha baru';
-      state.businessType = d.businessType || state.businessType;
+      state.businessType = d.businessType === 'gerobak' ? 'gerobak' : 'tetap';
       state.initialCapital = Math.max(0, d.availableCapital - d.startupCost);
       document.getElementById('simBizHeading').textContent = state.bizName;
-      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : (state.businessType === 'ruko' ? 'Model: Ruko / toko' : 'Model: Rumahan / online');
+      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : 'Model: Rumah / toko / ruko';
       set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
       document.getElementById('ctrlPrice').value = d.pricePerUnit;
       document.getElementById('ctrlStock').value = d.capacityPerDay;
@@ -4183,9 +4234,9 @@
       window.pendingMvpSimulation = d;
       state.bizName = d.businessName || 'Usaha simulasi';
       state.initialCapital = Math.max(0, (d.availableCapital || 0) - (d.startupCost || 0));
-      state.businessType = d.businessType || 'rumahan';
+      state.businessType = d.businessType === 'gerobak' ? 'gerobak' : 'tetap';
       document.getElementById('simBizHeading').textContent = state.bizName;
-      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : (state.businessType === 'ruko' ? 'Model: Ruko / toko' : 'Model: Rumahan / online');
+      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : 'Model: Rumah / toko / ruko';
       set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
       if (d.pixelSimulation.settings) applyPixelGameSettings(d.pixelSimulation.settings);
       window.currentAgentPixelDay = d.pixelSimulation.hourlySales ? { hourlySales: d.pixelSimulation.hourlySales } : null;

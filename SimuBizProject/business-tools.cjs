@@ -1,18 +1,80 @@
 // These are business-pattern prompts, not market forecasts. National references
-// help classify activities and describe IMK context; they do not supply local
-// prices, margins, demand, or startup-cost estimates.
+// are mapped to each pattern for classification and sector/channel context; they
+// do not supply local prices, margins, demand, or startup-cost estimates.
 const catalogSources = [
   {
+    id: 'kbli-2025',
     name: 'KBLI 2025 — BPS',
     url: 'https://www.bps.go.id/id/publication/2025/12/24/a9b2f130776c7bea36008556/indonesia-standard-industrial-classification-2025-.html',
-    role: 'Rujukan klasifikasi aktivitas ekonomi; cocokkan aktivitas spesifik sebelum memilih kode.',
+    date: 'Rilis 24 Desember 2025; halaman direvisi 13 Januari 2026',
+    role: 'Mengelompokkan aktivitas ekonomi untuk memastikan label pola usaha masuk akal.',
+    limit: 'Tidak memberi harga, biaya, permintaan, margin, atau kelayakan usaha.',
   },
   {
-    name: 'Profil Industri Mikro dan Kecil 2024 — BPS',
-    url: 'https://www.bps.go.id/id/publication/2025/09/16/a83f105e49377d0a7434e62a/profil-industri-mikro-dan-kecil-2024.html',
-    role: 'Konteks nasional untuk IMK industri pengolahan; bukan patokan harga, margin, atau permintaan tiap pola.',
+    id: 'bps-imk-2025',
+    name: 'Profil Industri Mikro dan Kecil 2025 — BPS',
+    url: 'https://www.bps.go.id/id/publication/2026/09/15/767657f05a2e6fec126ccaac/profile-of-micro-and-small-industry-2025.html',
+    date: 'Tahun data 2025; rilis 15 September 2026',
+    role: 'Konteks nasional karakteristik usaha mikro-kecil industri pengolahan untuk pola yang memproduksi barang.',
+    limit: 'Tidak mewakili jasa, semua usaha rumahan, atau biaya spesifik tiap produk.',
+  },
+  {
+    id: 'bps-ecommerce-2024',
+    name: 'Statistik E-Commerce 2024 — BPS',
+    url: 'https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html',
+    date: 'Tahun data 2024; rilis 28 November 2025',
+    role: 'Konteks kanal penjualan digital dan karakteristik usaha e-commerce; estimasi disajikan sampai tingkat provinsi.',
+    limit: 'Tidak membuktikan permintaan atau harga untuk produk maupun jasa tertentu.',
+  },
+  {
+    id: 'bps-horticulture-2025',
+    name: 'Statistik Hortikultura 2025 — BPS',
+    url: 'https://www.bps.go.id/id/publication/2026/06/12/43da5ec30fc7d87985e108a5/statistik-hortikultura-2025.html',
+    date: 'Tahun data 2025; rilis 12 Juni 2026',
+    role: 'Konteks komoditas, luas panen, dan produksi hortikultura nasional.',
+    limit: 'Produksi nasional tidak sama dengan pasokan, harga, atau permintaan lokal.',
+  },
+  {
+    id: 'agri-prices-2025',
+    name: 'Statistik Harga Komoditas Pertanian 2025 — Kementerian Pertanian/BPS',
+    url: 'https://satudata.pertanian.go.id/assets/docs/publikasi/c9c87ec57f8a22249659ace0dc306047.pdf',
+    date: 'Memuat seri harga produsen 2020–2024; diterbitkan 2025',
+    role: 'Acuan nasional harga produsen untuk komoditas pertanian terpilih, dengan satuan dan seri waktu.',
+    limit: 'Harga produsen bukan harga eceran input usaha; tidak mencakup semua komoditas atau biaya budidaya.',
+  },
+  {
+    id: 'bi-pihps',
+    name: 'Pusat Informasi Harga Pangan Strategis — Bank Indonesia',
+    url: 'https://www.bi.go.id/hargapangan/TabelHarga/PedagangBesarKomoditas',
+    date: 'Tabel harga berkala menurut provinsi dan jenis pasar; cek tanggal saat digunakan',
+    role: 'Pembanding harga beberapa pangan strategis di pasar tradisional, modern, grosir, dan produsen.',
+    limit: 'Hanya komoditas yang dipantau; bukan harga resep, biaya produksi, atau margin usaha.',
   },
 ];
+
+// This mapping states what evidence is relevant to each pattern. National
+// references support classification and context only; none is a substitute for
+// local supplier quotes, equipment quotations, or customer validation.
+const patternEvidence = {
+  'food-snack-preorder': ['kbli-2025', 'bps-imk-2025', 'bi-pihps'],
+  'food-drink-cart': ['kbli-2025', 'bi-pihps'],
+  'food-meal-preorder': ['kbli-2025', 'bi-pihps'],
+  'fashion-sewing': ['kbli-2025'],
+  'fashion-accessories': ['kbli-2025', 'bps-imk-2025', 'bps-ecommerce-2024'],
+  'fashion-resale': ['kbli-2025', 'bps-ecommerce-2024'],
+  'creative-design': ['kbli-2025', 'bps-ecommerce-2024'],
+  'creative-repair': ['kbli-2025'],
+  'creative-photo': ['kbli-2025', 'bps-ecommerce-2024'],
+  'retail-daily': ['kbli-2025', 'bps-ecommerce-2024', 'bi-pihps'],
+  'retail-refill': ['kbli-2025'],
+  'retail-consignment': ['kbli-2025', 'bps-ecommerce-2024'],
+  'agri-seedling': ['kbli-2025', 'bps-horticulture-2025', 'agri-prices-2025'],
+  'agri-produce-pack': ['kbli-2025', 'bps-horticulture-2025', 'agri-prices-2025', 'bi-pihps'],
+  'agri-processed': ['kbli-2025', 'bps-imk-2025', 'agri-prices-2025', 'bi-pihps'],
+  'digital-template': ['kbli-2025', 'bps-ecommerce-2024'],
+  'digital-tutoring': ['kbli-2025', 'bps-ecommerce-2024'],
+  'digital-admin': ['kbli-2025', 'bps-ecommerce-2024'],
+};
 
 const patterns = [
   { id: 'food-snack-preorder', category: 'Kuliner & Minuman', name: 'Camilan rumahan pre-order', tags: ['memasak', 'camilan', 'kue', 'produksi', 'pre-order'], resources: ['alat masak dasar', 'akses dapur', 'oven'], costs: ['bahan per porsi', 'kemasan per porsi', 'gas/listrik', 'ongkir'], capacityUnit: 'porsi', validate: ['harga bahan di pemasok', 'daya produksi dan umur simpan', 'cara menerima pesanan'] },
@@ -69,7 +131,8 @@ function matchBusinessPatterns(profile = {}) {
       capacityUnit: pattern.capacityUnit,
       costCategories: pattern.costs,
       validate: pattern.validate,
-      sources: catalogSources,
+      sources: (patternEvidence[pattern.id] || ['kbli-2025']).map(id => catalogSources.find(source => source.id === id)).filter(Boolean),
+      evidenceScope: 'Sumber ini membantu mengklasifikasikan pola atau memberi konteks sektor/kanal. Angka modal, harga, margin, biaya, dan permintaan lokal tetap perlu diverifikasi.',
       note: budget > 0 ? 'Kecukupan modal belum dinilai karena kebutuhan modal tiap usaha harus diisi atau diverifikasi terlebih dahulu.' : 'Masukkan kisaran modal untuk membantu meninjau kecocokan.',
       availableHours,
     };

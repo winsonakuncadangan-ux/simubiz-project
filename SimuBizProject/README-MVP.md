@@ -6,7 +6,9 @@ Data minimum perhitungan: nama/ide, modal, biaya awal, harga jual, biaya variabe
 
 Game memakai harga, kapasitas, dan biaya operasi harian dari input simulasi. Jika tersedia, target penjualan normal pengguna dipakai sebagai skenario game. Jika tidak, target perencanaan hasil kalkulator yang dipakai. Data tetap merupakan skenario, bukan ramalan atau jaminan.
 
-Katalog awal berisi tiga pola untuk masing-masing enam kategori. Sumbernya KBLI 2025 untuk klasifikasi aktivitas dan Profil IMK BPS 2024 sebagai konteks terbatas industri pengolahan. Katalog tidak menetapkan harga, modal, margin, atau permintaan nasional. Tanpa API key, fitur pencocokan dan kalkulator tetap bekerja dalam mode lokal dan antarmuka memberi label bahwa Gemini belum dikonfigurasi.
+Katalog berisi tiga pola untuk masing-masing enam kategori. Setiap pola sekarang menyertakan rujukan yang relevan: KBLI 2025 untuk klasifikasi aktivitas; Profil IMK BPS 2025 untuk konteks industri pengolahan; Statistik E-Commerce BPS 2024 untuk konteks kanal digital; Statistik Hortikultura BPS 2025 untuk konteks produksi hortikultura; Statistik Harga Komoditas Pertanian 2025 untuk harga produsen pertanian; dan PIHPS Bank Indonesia untuk harga pangan strategis. Sumber ditampilkan per pola bersama tanggal/cakupan dan batas penggunaannya.
+
+Rujukan nasional ini membantu mengecek klasifikasi dan konteks sektor. Sumber tersebut tidak menyediakan harga jual, biaya awal, margin, atau permintaan tervalidasi untuk semua pola. Karena itu katalog tidak mengisi atau mengarang angka usaha. Untuk angka simulasi, pengguna tetap memasukkan asumsi sendiri; data harga produsen juga tidak boleh diperlakukan sebagai harga eceran input. Harga alat, bahan, sewa, ongkir, dan tarif jasa perlu dicek ke pemasok atau penyedia lokal, sementara permintaan perlu diuji ke calon pelanggan. Tanpa API key, pencocokan dan kalkulator tetap bekerja dalam mode lokal.
 
 ## Menjalankan pratinjau lokal
 

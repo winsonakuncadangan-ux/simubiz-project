@@ -178,7 +178,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const setting = () => ({
     name: (state.bizName || '').trim() || 'Warung Kopi Senja',
-    banner: (state.bannerText ?? 'Enak & Ramah di Kantong').trim(),
+    banner: (state.bannerText ?? '').trim(),
     color: state.bannerColor || '#b8411f'
   });
   const hours = () => {
@@ -221,7 +221,7 @@
     }
 
     w.update = (dt, now) => {
-      const type = mode === 'hero' ? 'ruko' : (state.businessType === 'ruko' ? 'ruko' : 'gerobak');
+      const type = mode === 'hero' || state.businessType !== 'gerobak' ? 'ruko' : 'gerobak';
       if (type !== w.type) { w.type = type; w.customers = []; w.pending = 0; }
       const shop = SHOPS[type];
 
@@ -484,7 +484,7 @@
   /* ---------- kustomisasi nama & banner ---------- */
   const fields = (prefix, withName) => `<div class="banner-fields">
     ${withName ? `<div class="full"><label class="field-label" for="${prefix}Name">Nama di Papan</label><input class="ctrl-input" id="${prefix}Name" maxlength="28"></div>` : ''}
-    <div><label class="field-label" for="${prefix}Banner">Tulisan Banner</label><input class="ctrl-input" id="${prefix}Banner" maxlength="32" value="Enak &amp; Ramah di Kantong"></div>
+    <div><label class="field-label" for="${prefix}Banner">Tulisan Banner</label><input class="ctrl-input" id="${prefix}Banner" maxlength="32"></div>
     <div><label class="field-label" for="${prefix}Color">Warna Banner</label><input class="ctrl-input" id="${prefix}Color" type="color" value="#b8411f"></div>
   </div>`;
   document.querySelector('#view-form .form-grid')?.insertAdjacentHTML('afterend', fields('form', false));
