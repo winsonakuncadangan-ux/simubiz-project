@@ -4205,6 +4205,7 @@
       state.bizName = d.businessName || 'Usaha baru';
       state.businessType = d.businessType === 'gerobak' ? 'gerobak' : 'tetap';
       state.initialCapital = Math.max(0, d.availableCapital - d.startupCost);
+      updatePixelActivityLabels();
       document.getElementById('simBizHeading').textContent = state.bizName;
       document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : 'Model: Rumah / toko / ruko';
       set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
@@ -4235,6 +4236,7 @@
       state.bizName = d.businessName || 'Usaha simulasi';
       state.initialCapital = Math.max(0, (d.availableCapital || 0) - (d.startupCost || 0));
       state.businessType = d.businessType === 'gerobak' ? 'gerobak' : 'tetap';
+      updatePixelActivityLabels();
       document.getElementById('simBizHeading').textContent = state.bizName;
       document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : 'Model: Rumah / toko / ruko';
       set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
@@ -4473,11 +4475,12 @@
         const log = document.getElementById('simLog');
         const entry = document.createElement('div');
         const sign = netToday >= 0 ? '+' : '';
-        entry.textContent = `Hari ${state.simDay} tutup: ${state.buyersToday} pembeli, omzet Rp ${state.revToday.toLocaleString('id-ID')}, biaya variabel Rp ${(variableCost * state.buyersToday).toLocaleString('id-ID')}, biaya tetap harian Rp ${dailyCap.toLocaleString('id-ID')}, hasil bersih skenario ${sign}Rp ${netToday.toLocaleString('id-ID')}.`;
+        const activity = getPixelActivityWords();
+        entry.textContent = `Hari ${state.simDay} tutup: ${state.buyersToday} ${activity.completed}, omzet Rp ${state.revToday.toLocaleString('id-ID')}, biaya variabel Rp ${(variableCost * state.buyersToday).toLocaleString('id-ID')}, biaya tetap harian Rp ${dailyCap.toLocaleString('id-ID')}, hasil bersih skenario ${sign}Rp ${netToday.toLocaleString('id-ID')}.`;
         log.prepend(entry);
 
         document.getElementById('eodTitle').textContent = `Ringkasan Hari ke-${state.simDay} Selesai`;
-        document.getElementById('eodMeta').textContent = `${state.buyersToday} pembeli • Omzet Rp ${state.revToday.toLocaleString('id-ID')} • Laba bersih ${sign}Rp ${netToday.toLocaleString('id-ID')} • Sisa stok ${state.stockLeft}`;
+        document.getElementById('eodMeta').textContent = `${state.buyersToday} ${activity.completed} • Omzet Rp ${state.revToday.toLocaleString('id-ID')} • Laba bersih ${sign}Rp ${netToday.toLocaleString('id-ID')} • Sisa stok ${state.stockLeft}`;
         document.getElementById('eodContinueBtn').textContent = `Lanjutkan ke Hari ke-${state.simDay + 1}`;
         document.getElementById('eodBanner').classList.add('visible');
         savePixelProgress(dailyCap, netToday);
@@ -4486,7 +4489,7 @@
           const agentPanel = document.getElementById('agentGamePlan');
           renderPixelAgentSteps(agentPanel, 'summary', ['goal', 'plan', 'approval', 'simulate']);
           const summary = document.createElement('div'); summary.className = 'agent-game-copy';
-          addMvpRow(summary, 'Unit terjual', `${state.buyersToday} unit`);
+          addMvpRow(summary, activity.completed, `${state.buyersToday}`);
           addMvpRow(summary, 'Omzet skenario', formatMvpMoney(state.revToday));
           addMvpRow(summary, 'Biaya harian', formatMvpMoney(dailyCap));
           addMvpRow(summary, 'Hasil bersih skenario', formatMvpMoney(netToday));
@@ -4548,6 +4551,8 @@
       document.getElementById('statCash').textContent = 'Rp ' + state.cash.toLocaleString('id-ID');
       document.getElementById('statRev').textContent = 'Rp ' + state.revToday.toLocaleString('id-ID');
       document.getElementById('statBuyers').textContent = state.buyersToday;
+      const activity = getPixelActivityWords();
+      document.querySelector('#statBuyers')?.closest('.stat-box')?.querySelector('.stat-label')?.replaceChildren(document.createTextNode(activity.todayLabel));
       document.getElementById('statStock').textContent = state.stockLeft;
 
       const statusBadge = document.getElementById('simStatusBadge');
@@ -4564,6 +4569,19 @@
         statusBadge.textContent = 'Dijeda';
         statusBadge.className = 'sim-badge status-paused';
       }
+    }
+
+    function getPixelActivityWords() {
+      if (state.selectedCategory === 'Jasa & Kreatif') return { todayLabel: 'Permintaan Jasa Hari Ini', completed: 'permintaan jasa selesai' };
+      if (state.selectedCategory === 'Produk Digital & Online') return { todayLabel: 'Pesanan Online Hari Ini', completed: 'pesanan online selesai' };
+      return { todayLabel: 'Pembeli Hari Ini', completed: 'pembeli dilayani' };
+    }
+
+    function updatePixelActivityLabels() {
+      const activity = getPixelActivityWords();
+      document.querySelector('#statBuyers')?.closest('.stat-box')?.querySelector('.stat-label')?.replaceChildren(document.createTextNode(activity.todayLabel));
+      const eodMeta = document.getElementById('eodMeta');
+      if (eodMeta) eodMeta.textContent = `0 ${activity.completed} • Omzet Rp 0 • Laba bersih Rp 0`;
     }
 
     /* Corner AI Chat */

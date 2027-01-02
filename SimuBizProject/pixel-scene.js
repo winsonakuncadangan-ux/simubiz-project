@@ -202,7 +202,8 @@
   function world(canvas, mode) {
     const w = { canvas, mode, type: null, customers: [], walkers: [], cars: [], pending: 0,
       time: null, prevTime: null, fadeAt: 0, layer: Object.assign(document.createElement('canvas'), { width: W, height: H }),
-      seen: 0, day: 0, clock: 0, spawnT: 0, demoT: 1, walkT: 0, carT: { down: 0, up: 3 }, liveUntil: 0, served: 0 };
+      seen: 0, day: 0, clock: 0, spawnT: 0, demoT: 1, walkT: 0, carT: { down: 0, up: 3 }, liveUntil: 0, served: 0,
+      notice: '', noticeUntil: 0, remoteBusiness: false };
 
     w.status = () => {
       if (mode !== 'sim') return 'open';
@@ -223,6 +224,7 @@
     w.update = (dt, now) => {
       const type = mode === 'hero' || state.businessType !== 'gerobak' ? 'ruko' : 'gerobak';
       if (type !== w.type) { w.type = type; w.customers = []; w.pending = 0; }
+      w.remoteBusiness = mode === 'sim' && ['Jasa & Kreatif', 'Produk Digital & Online'].includes(state.selectedCategory);
       const shop = SHOPS[type];
 
       if (mode === 'sim') {
@@ -232,10 +234,18 @@
           w.day = state.simDay; w.seen = 0; w.pending = 0;
         }
         if (state.buyersToday > w.seen) {
-          w.pending = Math.min(12, w.pending + state.buyersToday - w.seen);
+          const newOrders = state.buyersToday - w.seen;
+          if (w.remoteBusiness) {
+            const label = state.selectedCategory === 'Jasa & Kreatif' ? 'permintaan jasa' : 'pesanan online';
+            w.notice = `${newOrders} ${label} masuk!`;
+            w.noticeUntil = now + 3000;
+          } else {
+            w.pending = Math.min(12, w.pending + newOrders);
+          }
           w.seen = state.buyersToday;
           w.liveUntil = now + 9000;
         }
+        if (w.remoteBusiness) { w.pending = 0; w.customers = []; w.walkers = []; }
         // Tombol Jeda membekukan dunia (kecuali sesaat setelah "+1 Jam").
         if (!state.simRunning && !state.simEndedDay && now > w.liveUntil) return;
       } else {
@@ -286,13 +296,15 @@
       }
       w.cars = w.cars.filter(v => !move(v, dt));
 
-      w.walkT -= dt;
-      if (w.walkT <= 0 && w.walkers.length < (hour >= 22 || hour < 5 ? 1 : 4)) {
-        const [from, to] = pick(STROLLS);
-        w.walkers.push({ who: pick(PEOPLE), x: from[0], y: from[1], path: [to], row: 0, anim: 0, speed: rnd(55, 80) });
-        w.walkT = rnd(1.5, 4);
+      if (!w.remoteBusiness) {
+        w.walkT -= dt;
+        if (w.walkT <= 0 && w.walkers.length < (hour >= 22 || hour < 5 ? 1 : 4)) {
+          const [from, to] = pick(STROLLS);
+          w.walkers.push({ who: pick(PEOPLE), x: from[0], y: from[1], path: [to], row: 0, anim: 0, speed: rnd(55, 80) });
+          w.walkT = rnd(1.5, 4);
+        }
+        w.walkers = w.walkers.filter(p => !move(p, dt));
       }
-      w.walkers = w.walkers.filter(p => !move(p, dt));
     };
 
     w.draw = now => {
@@ -338,13 +350,14 @@
         still(ctx, 'papan', bx, by, 62);
       } });
       SCENES.forEach(a => {
+        if (w.remoteBusiness) return;
         if (!a.jam.some(([from, to]) => hourNow >= from && hourNow < to)) return;
         if (a.buka && status !== 'open') return;
         items.push({ z: a.y, draw: () => scene(ctx, a, w.clock) });
       });
 
       const busyNow = w.customers.some(c => c.phase !== 'leave');
-      if (status === 'open' || (status === 'soldout' && busyNow)) {
+      if (!w.remoteBusiness && (status === 'open' || (status === 'soldout' && busyNow))) {
         const s = shop.seller;
         const serving = w.customers.some(c => c.phase === 'order');
         items.push({ z: s.inside ? shopZ + 0.5 : depth(s.x, s.y), draw: () =>
@@ -381,6 +394,7 @@
       const glow = TIMES[w.time].glow * k + (w.prevTime ? TIMES[w.prevTime].glow * (1 - k) : 0);
       if (glow && status === 'open') shopGlow(out, shop, glow);
       bubbles.forEach(([text, x, y]) => bubble(out, text, x, y));
+      if (w.remoteBusiness && now < w.noticeUntil) label(out, w.notice, W / 2, 92, 25, '#fff', '#2f402e');
       if (status !== 'open') label(out, status === 'soldout' ? 'STOK HABIS' : 'TUTUP', shop.sign[0], shop.sign[1], 34, '#fff', '#8c2f1c');
     };
     return w;
