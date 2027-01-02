@@ -1199,19 +1199,7 @@
     body[data-theme="dark"] .rich-text hr {
       border-top-color: rgba(240, 245, 230, 0.2);
     }
-
-    body[data-theme="dark"] .agent-game-panel {
-      border-color: var(--border-strong);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-    }
-
-    body[data-theme="dark"] .agent-step {
-      background: var(--bg-surface-strong);
-      color: var(--text-primary);
-    }
-
-    .composer-footer {
+.composer-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -1739,18 +1727,7 @@
     .pattern-source-details li + li { margin-top:8px; }
     .pattern-source-details a { color:var(--text-primary); text-decoration:underline; text-underline-offset:2px; }
     .source-limit { margin:4px 0 0; color:var(--text-muted); }
-    .agent-game-panel { margin-top:14px; padding:14px; border:1px solid #ded9ce; border-radius:14px; background:rgba(255,255,255,.7); }
-    .agent-game-panel .ctrl-input { width:100%; margin:7px 0 10px; }
-    .agent-game-actions { display:flex; gap:8px; flex-wrap:wrap; }
-    .agent-steps { display:grid; gap:6px; list-style:none; margin:12px 0 14px; padding:0; }
-    .agent-step { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px 10px; border-radius:10px; background:#f3efe6; font-size:13px; }
-    .agent-step-mark { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#ddd8cc; color:#4b5147; font-weight:700; }
-    .agent-step[data-state="complete"] .agent-step-mark { background:#d8e7d5; color:#24422b; }
-    .agent-step[data-state="active"] .agent-step-mark { background:#b8411f; color:white; }
-    .agent-step[data-state="failed"] .agent-step-mark { background:#f4d8d1; color:#8b2f1b; }
-    .agent-step-label { color:#28352a; font-weight:600; }
-    .agent-step-status { color:#687064; font-size:11px; white-space:nowrap; }
-  </style>
+</style>
 </head>
 <body>
 
@@ -2373,16 +2350,7 @@
             <input class="ctrl-input mono" id="ctrlDailyCap" type="number" min="0" step="10000" value="520000" />
           </div>
         </div>
-
-        <section class="agent-game-panel" aria-labelledby="agentGameHeading">
-          <span class="field-label" id="agentGameHeading">Rencana agen untuk dunia pixel</span>
-          <p class="preview-sub">Tulis tujuan operasional. Agen mengusulkan pengaturan; kamu bisa mengubahnya dan harus menyetujui sebelum simulasi dimulai.</p>
-          <input class="ctrl-input" id="agentGameGoal" type="text" maxlength="500" value="Atur hari usaha agar operasionalnya sesuai rencana saya." aria-label="Tujuan operasional game" />
-          <div class="agent-game-actions"><button class="btn-secondary" id="agentGamePlanBtn" type="button" onclick="requestPixelPlan()">Minta rencana agen</button></div>
-          <div id="agentGamePlan" aria-live="polite" hidden></div>
-        </section>
-
-        <p class="preview-sub game-disclaimer">Game simulasi ini hanya membantu memberi gambaran umum. Kejadian di dalam game belum tentu terjadi di lapangan. Hasilnya dihitung dari data dan asumsi yang kamu berikan, serta usulan AI jika digunakan; hasil bukan prediksi pasti.</p>
+<p class="preview-sub game-disclaimer">Game simulasi ini hanya membantu memberi gambaran umum. Kejadian di dalam game belum tentu terjadi di lapangan. Hasilnya dihitung dari data dan asumsi yang kamu berikan, serta usulan AI jika digunakan; hasil bukan prediksi pasti.</p>
 
         <div>
           <label class="field-label" for="ctrlSpeed">Kecepatan Simulasi</label>
@@ -4325,92 +4293,6 @@
       document.getElementById('ctrlDailyCap').value = settings.dailyCost;
     }
 
-    function renderPixelAgentSteps(panel, activeKey = null, completedKeys = [], failedKey = null) {
-      let list = panel.querySelector('.agent-steps');
-      if (!list) {
-        list = document.createElement('ol');
-        list.className = 'agent-steps';
-        list.setAttribute('aria-label', 'Tahapan kerja agen');
-        panel.prepend(list);
-      }
-      const steps = [
-        ['goal', 'Tujuan operasional diterima'],
-        ['plan', 'Tool rencana menyusun pengaturan'],
-        ['approval', 'Menunggu persetujuan pengguna'],
-        ['simulate', 'Tool menjalankan hari di dunia pixel'],
-        ['summary', 'Ringkasan hari disiapkan'],
-      ];
-      list.replaceChildren();
-      steps.forEach(([key, label]) => {
-        const status = key === failedKey ? 'failed' : completedKeys.includes(key) ? 'complete' : key === activeKey ? 'active' : 'pending';
-        const item = document.createElement('li'); item.className = 'agent-step'; item.dataset.state = status;
-        const mark = document.createElement('span'); mark.className = 'agent-step-mark'; mark.setAttribute('aria-hidden', 'true');
-        mark.textContent = status === 'complete' ? '✓' : status === 'failed' ? '!' : status === 'active' ? '•' : '○';
-        const title = document.createElement('span'); title.className = 'agent-step-label';
-        title.textContent = key === 'approval' && status === 'complete' ? 'Persetujuan pengguna dicatat' : label;
-        const stateText = document.createElement('span'); stateText.className = 'agent-step-status';
-        stateText.textContent = status === 'complete' ? 'Selesai' : status === 'failed' ? 'Gagal' : status === 'active' ? 'Berjalan' : 'Menunggu';
-        item.append(mark, title, stateText); list.appendChild(item);
-      });
-    }
-
-    async function requestPixelPlan() {
-      const panel = document.getElementById('agentGamePlan');
-      const button = document.getElementById('agentGamePlanBtn');
-      const goal = document.getElementById('agentGameGoal').value.trim();
-      panel.hidden = false;
-      panel.replaceChildren();
-      if (!goal) { renderSafeMarkdown(panel, 'Tulis tujuan operasional dulu.'); return; }
-      button.disabled = true; button.textContent = 'Menyusun rencana...';
-      renderPixelAgentSteps(panel, 'plan', ['goal']);
-      const progress = document.createElement('p'); progress.className = 'preview-sub'; progress.textContent = 'Agen sedang meninjau tujuan dan pengaturan game...'; panel.appendChild(progress);
-      try {
-        const response = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'plan_pixel_day', goal, currentSettings: readPixelGameSettings() }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Rencana agen gagal dibuat.');
-        if (data.plan) applyPixelGameSettings(data.plan);
-        panel.replaceChildren();
-        renderPixelAgentSteps(panel, 'approval', ['goal', 'plan']);
-        const note = document.createElement('div'); renderSafeMarkdown(note, data.explanation || 'Rencana disiapkan. Periksa pengaturan sebelum mulai.'); panel.appendChild(note);
-        const rows = document.createElement('div'); rows.className = 'agent-game-copy'; panel.appendChild(rows);
-        const x = data.plan || readPixelGameSettings();
-        [['Jam buka', `${String(x.openingHour).padStart(2, '0')}:00`], ['Jam tutup', `${String(x.closingHour).padStart(2, '0')}:00`], ['Stok', `${x.stock} unit`], ['Harga/unit', `Rp ${Number(x.pricePerUnit).toLocaleString('id-ID')}`], ['Biaya harian', `Rp ${Number(x.dailyCost).toLocaleString('id-ID')}`]].forEach(([label, value]) => addMvpRow(rows, label, value));
-        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub';
-        disclaimer.textContent = data.mode === 'gemini' ? 'Pengaturan diisi dari usulan agen. Kamu bisa mengubahnya; simulasi dimulai setelah persetujuan.' : 'Mode lokal: usulan AI belum tersedia. Kamu tetap bisa mengedit pengaturan dan menyetujui skenario demo.';
-        panel.appendChild(disclaimer);
-        const approve = document.createElement('button'); approve.type = 'button'; approve.className = 'btn-primary'; approve.textContent = 'Setujui pengaturan dan mulai hari'; approve.addEventListener('click', approvePixelDay); panel.appendChild(approve);
-      } catch (error) {
-        panel.replaceChildren(); renderPixelAgentSteps(panel, null, ['goal'], 'plan');
-        const message = document.createElement('p'); message.className = 'preview-sub'; message.textContent = error.message; panel.appendChild(message);
-      }
-      finally { button.disabled = false; button.textContent = 'Minta rencana agen'; }
-    }
-
-    async function approvePixelDay() {
-      const panel = document.getElementById('agentGamePlan');
-      const button = panel.querySelector('button.btn-primary');
-      if (button) { button.disabled = true; button.textContent = 'Menyiapkan simulasi...'; }
-      panel.replaceChildren();
-      renderPixelAgentSteps(panel, 'simulate', ['goal', 'plan', 'approval']);
-      const progress = document.createElement('p'); progress.className = 'preview-sub'; progress.textContent = 'Tool simulasi sedang menyiapkan jadwal harian yang disetujui...'; panel.appendChild(progress);
-      try {
-        const settings = readPixelGameSettings();
-        const response = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'simulate_pixel_day', approved: true, settings, seed: state.simDay + 1 }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Simulasi hari gagal disiapkan.');
-        window.currentAgentPixelDay = data.day;
-        resetSimulation(false, true);
-        panel.replaceChildren();
-        renderPixelAgentSteps(panel, 'simulate', ['goal', 'plan', 'approval']);
-        const note = document.createElement('div'); renderSafeMarkdown(note, data.explanation || 'Skenario siap. Simulasi berjalan per jam.'); panel.appendChild(note);
-        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub'; disclaimer.textContent = 'Game ini memberi gambaran singkat berdasarkan data usaha dan asumsi yang kamu masukkan. Kejadian dalam game belum tentu terjadi di lapangan; hasil bukan prediksi pasar atau jaminan keuntungan.'; panel.appendChild(disclaimer);
-        startSimulationLoop();
-      } catch (error) {
-        panel.replaceChildren(); renderPixelAgentSteps(panel, null, ['goal', 'plan', 'approval'], 'simulate');
-        const message = document.createElement('p'); message.className = 'preview-sub'; message.textContent = error.message; panel.appendChild(message);
-      }
-    }
-
     function resetSimulation(autoStart = true, preserveAgentDay = false) {
       if (!preserveAgentDay) window.currentAgentPixelDay = null;
       stopSimulationLoop();
@@ -4521,18 +4403,6 @@
         document.getElementById('eodBanner').classList.add('visible');
         savePixelProgress(dailyCap, netToday);
         document.getElementById('simPlayBtn').textContent = 'Lanjutkan';
-        if (window.currentAgentPixelDay) {
-          const agentPanel = document.getElementById('agentGamePlan');
-          renderPixelAgentSteps(agentPanel, 'summary', ['goal', 'plan', 'approval', 'simulate']);
-          const summary = document.createElement('div'); summary.className = 'agent-game-copy';
-          addMvpRow(summary, activity.completed, `${state.buyersToday}`);
-          addMvpRow(summary, 'Omzet skenario', formatMvpMoney(state.revToday));
-          addMvpRow(summary, 'Biaya harian', formatMvpMoney(dailyCap));
-          addMvpRow(summary, 'Hasil bersih skenario', formatMvpMoney(netToday));
-          addMvpRow(summary, 'Stok tersisa', `${state.stockLeft} unit`);
-          agentPanel.appendChild(summary);
-          renderPixelAgentSteps(agentPanel, null, ['goal', 'plan', 'approval', 'simulate', 'summary']);
-        }
       }
 
       updateSimHUD();
