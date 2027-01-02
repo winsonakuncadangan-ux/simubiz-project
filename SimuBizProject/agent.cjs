@@ -173,12 +173,18 @@ async function handleAgent(body = {}, options = {}) {
     if (!prompt) throw new Error('Tulis pertanyaan terlebih dahulu.');
     if (!apiKey) return { mode: 'local', text: '', explanation: 'Gemini belum dikonfigurasi di backend.' };
     const context = JSON.stringify(body.context || {});
+    const history = Array.isArray(body.conversation) ? body.conversation.slice(-12).filter(message => message && typeof message.text === 'string' && ['user', 'ai'].includes(message.role)) : [];
+    const contents = [
+      { role: 'user', parts: [{ text: `Konteks proyek (bukan data pasar): ${context}` }] },
+      ...history.map(message => ({ role: message.role === 'ai' ? 'model' : 'user', parts: [{ text: message.text.slice(0, 3000) }] })),
+      { role: 'user', parts: [{ text: `Pertanyaan/pesan terbaru pengguna: ${prompt}` }] },
+    ];
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Kamu adalah asisten perencanaan usaha UMKM. Bantu pengguna berpikir dengan jelas dan bertanya tentang informasi yang kurang. Jangan mengklaim harga, permintaan, atau keuntungan pasar tanpa sumber. Angka simulasi harus berasal dari tool kalkulasi dan asumsi pengguna. Jangan menganggap ide usaha pasti berhasil.' }] },
-        contents: [{ role: 'user', parts: [{ text: `Konteks proyek (bukan data pasar): ${context}\nPertanyaan pengguna: ${prompt}` }] }],
+        systemInstruction: { parts: [{ text: 'Kamu adalah asisten perencanaan usaha UMKM. Gunakan riwayat percakapan agar tidak mengulang pertanyaan yang sudah dijawab. Jika butuh informasi, tulis pertanyaannya secara nyata dan spesifik dalam daftar bernomor, maksimal tiga sekaligus. Jangan hanya mengatakan "ada beberapa pertanyaan" atau "mari kita jawab" tanpa mencantumkan pertanyaannya. Beri tahu pengguna apa yang bisa dijawab "belum tahu". Jangan mengklaim harga, permintaan, atau keuntungan pasar tanpa sumber. Angka simulasi harus berasal dari asumsi yang dinyatakan pengguna dan perhitungan; jangan menganggap ide usaha pasti berhasil.' }] },
+        contents,
         generationConfig: { temperature: 0.3 },
       }),
     });

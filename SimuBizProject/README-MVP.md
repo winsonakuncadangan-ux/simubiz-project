@@ -26,4 +26,4 @@ Jangan memasukkan API key ke file HTML, JavaScript frontend, commit, atau reposi
 - `POST /api/agent` dengan `action: "chat"` memberi jawaban konsultasi melalui backend.
 - `POST /api/match` dan `POST /api/simulate` menyediakan endpoint lokal langsung untuk fungsi katalog/kalkulator.
 
-Angka awal formulir adalah data dummy. Hasil simulasi bukan proyeksi pasar atau jaminan keuntungan. Jumlah penjualan adalah asumsi pengguna, bukan prediksi permintaan.
+Formulir simulasi baru dibuka dalam keadaan kosong. Isi angka berdasarkan asumsi yang ingin diuji; hasilnya bukan proyeksi pasar atau jaminan keuntungan. Jumlah penjualan adalah skenario pengguna, bukan prediksi permintaan. AI seharusnya menanyakan informasi yang kurang secara eksplisit dan tidak mengisi angka biaya atau harga tanpa dasar dari pengguna.
