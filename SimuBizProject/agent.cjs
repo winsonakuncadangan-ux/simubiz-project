@@ -24,6 +24,9 @@ const calculateDeclaration = {
     type: 'OBJECT',
     properties: {
       businessName: { type: 'STRING' },
+      businessDescription: { type: 'STRING' },
+      businessType: { type: 'STRING' },
+      category: { type: 'STRING' },
       availableCapital: { type: 'NUMBER' },
       startupCost: { type: 'NUMBER' },
       pricePerUnit: { type: 'NUMBER' },
@@ -38,10 +41,9 @@ const calculateDeclaration = {
           base: { type: 'NUMBER' },
           high: { type: 'NUMBER' },
         },
-        required: ['low', 'base', 'high'],
       },
     },
-    required: ['businessName', 'availableCapital', 'startupCost', 'pricePerUnit', 'variableCostPerUnit', 'fixedMonthly', 'operatingDays', 'capacityPerDay', 'unitsPerDay'],
+    required: ['businessName', 'availableCapital', 'startupCost', 'pricePerUnit', 'variableCostPerUnit', 'fixedMonthly', 'operatingDays', 'capacityPerDay'],
   },
 };
 
@@ -55,7 +57,9 @@ const pixelPlanDeclaration = {
       closingHour: { type: 'INTEGER', description: 'Jam tutup, lebih besar dari jam buka dan maksimal 23.' },
       stock: { type: 'INTEGER', description: 'Stok yang disiapkan untuk satu hari, 1 sampai 5000 unit.' },
       pricePerUnit: { type: 'INTEGER', description: 'Harga jual per unit dalam rupiah.' },
+      variableCostPerUnit: { type: 'INTEGER', description: 'Biaya variabel per unit dalam rupiah.' },
       dailyCost: { type: 'INTEGER', description: 'Biaya operasional harian dalam rupiah.' },
+      targetUnitsPerDay: { type: 'INTEGER', description: 'Target skenario pengguna per hari jika ada data, bukan permintaan pasar.' },
     },
     required: ['openingHour', 'closingHour', 'stock', 'pricePerUnit', 'dailyCost'],
   },
@@ -161,7 +165,7 @@ async function handleAgent(body = {}, options = {}) {
     };
     const { toolResult, explanation } = await callGemini({
       apiKey, model,
-      system: 'Kamu menjalankan satu hari simulasi game. Wajib panggil tool simulateApprovedPixelDay. Pengaturan yang diberikan sudah disetujui; jangan ubah nilainya. Jumlah pelanggan berasal dari skenario game demo deterministik, bukan prediksi pasar. Setelah tool selesai, ringkas hanya hasil yang dikembalikan dan jangan menambah angka. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
+    system: 'Kamu menjalankan satu hari simulasi game. Wajib panggil tool simulateApprovedPixelDay. Pengaturan yang diberikan sudah disetujui; jangan ubah nilainya. Jika targetUnitsPerDay ada, itulah skenario yang dimasukkan pengguna; jika kosong, jumlah pelanggan adalah skenario game demo deterministik. Dalam kedua kasus ini bukan prediksi pasar. Setelah tool selesai, ringkas hanya hasil yang dikembalikan dan jangan menambah angka. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
       user: `Jalankan satu hari pixel game dengan pengaturan yang sudah disetujui ini: ${JSON.stringify(settings)}. Seed skenario: ${seed}.`,
       declaration: pixelSimulationDeclaration,
       execute: () => simulatePixelBusinessDay(settings, seed),
@@ -174,6 +178,8 @@ async function handleAgent(body = {}, options = {}) {
     if (!apiKey) return { mode: 'local', text: '', explanation: 'Gemini belum dikonfigurasi di backend.' };
     const context = JSON.stringify(body.context || {});
     const history = Array.isArray(body.conversation) ? body.conversation.slice(-12).filter(message => message && typeof message.text === 'string' && ['user', 'ai'].includes(message.role)) : [];
+    const userTurns = history.filter(message => message.role === 'user').length + 1;
+    const reachedQuestionLimit = userTurns >= 4;
     const contents = [
       { role: 'user', parts: [{ text: `Konteks proyek (bukan data pasar): ${context}` }] },
       ...history.map(message => ({ role: message.role === 'ai' ? 'model' : 'user', parts: [{ text: message.text.slice(0, 3000) }] })),
@@ -183,7 +189,7 @@ async function handleAgent(body = {}, options = {}) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Kamu adalah asisten perencanaan usaha UMKM. Gunakan riwayat percakapan agar tidak mengulang pertanyaan yang sudah dijawab. Jika butuh informasi, tulis pertanyaannya secara nyata dan spesifik dalam daftar bernomor, maksimal tiga sekaligus. Jangan hanya mengatakan "ada beberapa pertanyaan" atau "mari kita jawab" tanpa mencantumkan pertanyaannya. Beri tahu pengguna apa yang bisa dijawab "belum tahu". Jangan mengklaim harga, permintaan, atau keuntungan pasar tanpa sumber. Angka simulasi harus berasal dari asumsi yang dinyatakan pengguna dan perhitungan; jangan menganggap ide usaha pasti berhasil.' }] },
+        systemInstruction: { parts: [{ text: `Kamu adalah asisten perencanaan usaha UMKM. Gunakan riwayat percakapan agar tidak mengulang pertanyaan yang sudah dijawab. Data minimum untuk simulasi adalah ide/nama usaha, modal tersedia, biaya awal, harga jual per unit, biaya variabel per unit, biaya tetap bulanan, hari operasi per bulan, dan kapasitas harian. Rata-rata penjualan saat sepi/normal/ramai bersifat opsional. Jika informasi minimum sudah ada, berhenti bertanya, rangkum, dan sarankan pengguna membuka Mode simulasi. Jika informasi kurang, pertanyaan hanya untuk data minimum yang paling penting; maksimal tiga pertanyaan per balasan dan jangan mengulang pertanyaan yang sudah dijawab. ${reachedQuestionLimit ? 'Batas klarifikasi sudah tercapai. Berhenti bertanya. Rangkum informasi yang diketahui, tandai data kosong tanpa meminta lagi, lalu arahkan pengguna ke mode simulasi untuk mengisi atau menyesuaikannya.' : 'Jangan hanya mengatakan "ada beberapa pertanyaan" atau "mari kita jawab" tanpa mencantumkan pertanyaan secara nyata. Beri tahu pengguna bahwa jawaban "belum tahu" boleh.'} Jangan mengklaim harga, permintaan, atau keuntungan pasar tanpa sumber. Angka simulasi harus berasal dari asumsi yang dinyatakan pengguna dan perhitungan; jangan menganggap ide usaha pasti berhasil. Jawab ringkas dalam bahasa Indonesia.` }] },
         contents,
         generationConfig: { temperature: 0.3 },
       }),
@@ -202,7 +208,7 @@ async function handleAgent(body = {}, options = {}) {
     };
     const { toolResult, explanation } = await callGemini({
       apiKey, model,
-      system: 'Kamu menjelaskan simulasi usaha berdasarkan hasil tool dan asumsi yang disetujui. Jangan mengubah angka atau menambah angka yang tidak ada di hasil tool. Terangkan hasil secara netral dan tegaskan bahwa jumlah penjualan adalah skenario, bukan prediksi pasar atau jaminan keuntungan. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
+      system: 'Kamu menjelaskan simulasi usaha berdasarkan hasil tool dan asumsi yang disetujui. Jangan mengubah angka atau menambah angka yang tidak ada di hasil tool. Jika ada data penjualan, sebutkan bahwa sepi/normal/ramai berasal dari catatan pengguna. Jika belum ada data, jelaskan titik impas dan target +20% sebagai buffer perencanaan saja. Tegaskan bahwa hasil bukan prediksi pasar atau jaminan keuntungan. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
       user: `Pengguna telah menyetujui parameter berikut. Gunakan parameter ini tanpa perubahan dan jalankan tool kalkulasi: ${JSON.stringify(input)}`,
       declaration: calculateDeclaration,
       execute: () => calculateBusinessScenario(input),

@@ -87,33 +87,40 @@ function calculateBusinessScenario(input = {}) {
   const operatingDays = numberField(input.operatingDays, 'Hari operasional', { min: 1, max: 31, integer: true });
   const capacity = numberField(input.capacityPerDay, 'Kapasitas harian', { min: 1, max: 100000, integer: true });
   const sales = input.unitsPerDay || {};
+  const salesValues = ['low', 'base', 'high'].map(key => sales[key] === '' || sales[key] == null ? null : Number(sales[key]));
+  const hasSalesData = salesValues.some(value => value !== null);
+  if (hasSalesData && salesValues.some(value => value === null)) throw new Error('Isi ketiga rata-rata penjualan sepi, normal, dan ramai, atau kosongkan semuanya.');
   const margin = price - variableCost;
   if (margin <= 0) throw new Error('Harga jual harus lebih besar daripada biaya variabel per unit.');
-  const low = numberField(sales.low, 'Asumsi penjualan skenario Rendah', { min: 0, max: capacity, integer: true });
-  const base = numberField(sales.base, 'Asumsi penjualan skenario Sedang', { min: 0, max: capacity, integer: true });
-  const high = numberField(sales.high, 'Asumsi penjualan skenario Tinggi', { min: 0, max: capacity, integer: true });
-  if (low > base || base > high) throw new Error('Urutan penjualan harus rendah ≤ sedang ≤ tinggi.');
-
-  const scenarios = ['low', 'base', 'high'].map((key, index) => {
-    const label = ['Rendah', 'Sedang', 'Tinggi'][index];
-    const unitsPerDay = numberField(sales[key], `Asumsi penjualan skenario ${label}`, { min: 0, max: capacity, integer: true });
+  let scenarios = [];
+  if (hasSalesData) {
+    const [low, base, high] = ['low', 'base', 'high'].map((key, index) => numberField(sales[key], `Rata-rata penjualan ${['sepi', 'normal', 'ramai'][index]}`, { min: 0, max: capacity, integer: true }));
+    if (low > base || base > high) throw new Error('Urutannya harus sepi ≤ normal ≤ ramai.');
+    scenarios = ['low', 'base', 'high'].map((key, index) => {
+    const label = ['Sepi', 'Normal', 'Ramai'][index];
+    const unitsPerDay = sales[key];
     const unitsMonthly = unitsPerDay * operatingDays;
     const revenue = price * unitsMonthly;
     const variableCosts = variableCost * unitsMonthly;
     const contribution = (price - variableCost) * unitsMonthly;
     const netProfit = contribution - fixedMonthly;
     return { key, label, unitsPerDay, unitsMonthly, revenue, variableCosts, fixedMonthly, netProfit };
-  });
+    });
+  }
 
   const breakEvenUnitsMonthly = Math.ceil(fixedMonthly / margin);
+  const breakEvenUnitsPerDay = Math.ceil(breakEvenUnitsMonthly / operatingDays);
+  const idealUnitsPerDay = Math.ceil(breakEvenUnitsPerDay * 1.2);
   return {
     businessName: name,
-    assumptions: { availableCapital, startupCost, pricePerUnit: price, variableCostPerUnit: variableCost, fixedMonthly, operatingDays, capacityPerDay: capacity, unitsPerDay: sales },
+    assumptions: { availableCapital, startupCost, pricePerUnit: price, variableCostPerUnit: variableCost, fixedMonthly, operatingDays, capacityPerDay: capacity, unitsPerDay: hasSalesData ? sales : null, businessDescription: String(input.businessDescription || '').slice(0, 1200), businessType: String(input.businessType || 'rumahan'), category: String(input.category || '') },
     startupCapitalGap: Math.max(0, startupCost - availableCapital),
     breakEvenUnitsMonthly,
-    breakEvenUnitsPerDay: Math.ceil(breakEvenUnitsMonthly / operatingDays),
+    breakEvenUnitsPerDay,
+    idealUnitsPerDay,
+    hasSalesData,
     scenarios: scenarios.map(s => ({ ...s, paybackMonths: s.netProfit > 0 ? Number((startupCost / s.netProfit).toFixed(1)) : null })),
-    disclaimer: 'Estimasi berdasarkan asumsi yang dimasukkan. Hasil bukan prediksi permintaan pasar atau jaminan keuntungan.',
+    disclaimer: 'Estimasi ini memakai data dan asumsi yang kamu masukkan. Target ideal adalah titik impas ditambah buffer perencanaan 20%, bukan prediksi pasar atau jaminan keuntungan.',
   };
 }
 

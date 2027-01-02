@@ -978,6 +978,20 @@
       border-bottom: 1px solid var(--border-subtle);
     }
 
+    .workspace-mode-switch { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .workspace-mode-switch button { min-height:40px; padding:8px 15px; font-size:13px; }
+    .workspace-mode-switch button.active { background:var(--sage-dark); color:#fff; border-color:var(--sage-dark); }
+    .workspace-simulation { flex:1; min-height:0; overflow:auto; padding:18px 4px 24px 0; }
+    .workspace-simulation .split-left { max-width:900px; margin:0 auto; }
+    .workspace-simulation .form-card { margin-bottom:14px; }
+    .workspace-simulation .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .workspace-simulation .form-grid .full { grid-column:1 / -1; }
+    .workspace-simulation .form-help { color:var(--text-muted); font-size:13px; line-height:1.5; margin:-5px 0 15px; }
+    .scenario-bar { height:12px; border-radius:999px; background:#e9e5dc; overflow:hidden; margin:6px 0 12px; }
+    .scenario-bar > span { display:block; height:100%; background:var(--sage-dark); border-radius:inherit; }
+    .simulation-summary { background:var(--bg-surface); border-radius:14px; padding:14px 16px; margin:12px 0; }
+    .simulation-summary p { margin:6px 0; }
+
     .ws-scroll-area {
       flex: 1;
       padding: 20px 0;
@@ -1466,6 +1480,9 @@
       animation: viewEnter 220ms var(--ease-out) both;
     }
 
+    body.workspace-simulation-active .corner-chat-fab { left: 24px; right: auto; }
+    body.workspace-simulation-active .corner-chat-box { left: 24px; right: auto; }
+
     .corner-chat-head {
       background: var(--sage-deep);
       color: var(--white);
@@ -1806,7 +1823,7 @@
         </div>
 
         <div class="choice-grid-2">
-          <button class="choice-card" onmouseenter="previewQ1('belum')" onfocus="previewQ1('belum')" onclick="go('q2')">
+          <button class="choice-card" onmouseenter="previewQ1('belum')" onfocus="previewQ1('belum')" onclick="beginNewProject(false)">
             <div class="choice-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </div>
@@ -1814,7 +1831,7 @@
             <div class="choice-note">Masih mencari ide usaha yang cocok dengan modal awal.</div>
           </button>
 
-          <button class="choice-card" onmouseenter="previewQ1('sudah')" onfocus="previewQ1('sudah')" onclick="go('q-data')">
+          <button class="choice-card" onmouseenter="previewQ1('sudah')" onfocus="previewQ1('sudah')" onclick="beginNewProject(true)">
             <div class="choice-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/></svg>
             </div>
@@ -1875,10 +1892,10 @@
         <div class="split-brush-bar"><div class="split-brush-fill" style="height: 75%;"></div></div>
         <div class="stage-header">
           <h1 class="stage-title">Mau ide jualan apa?</h1>
-          <p class="stage-sub">Sorot bidang usaha untuk melihat estimasi modal &amp; margin sebelum memulai konsultasi.</p>
+          <p class="stage-sub" id="categoryPrompt">Pilih bidang untuk mulai berdiskusi dengan AI. Angka biaya akan dibahas dari asumsi yang kamu punya.</p>
         </div>
 
-        <div style="margin-bottom: 22px">
+        <div id="businessTypeSelector" style="margin-bottom: 22px">
           <span class="field-label">Bentuk tempat usaha</span>
           <div class="biz-type-switch">
             <button type="button" class="biz-type-btn active" data-business-type="gerobak" onclick="selectBusinessType('gerobak')">
@@ -1921,7 +1938,7 @@
 
       <aside class="split-preview">
         <div class="preview-head" id="catPrevTitle">Kuliner &amp; Minuman</div>
-        <p class="preview-sub" id="catPrevSub">Perputaran kas harian cepat dengan permintaan stabil di area kampus dan perkantoran.</p>
+        <p class="preview-sub" id="catPrevSub">Pilih bidang untuk mulai berdiskusi dengan AI.</p>
         <div class="preview-list">
         <div class="preview-row"><span>Rujukan klasifikasi</span><strong class="mono" id="catPrevModal">KBLI 2025</strong></div>
         <div class="preview-row"><span>Konteks IMK industri</span><strong class="mono" id="catPrevMargin">BPS 2024</strong></div>
@@ -1938,20 +1955,20 @@
     <div class="center-stage">
       <div class="stage-header">
         <h1 class="stage-title">Sudah Punya Data Usaha?</h1>
-        <p class="stage-sub">Kalau data belum lengkap, konsultasi dengan AI untuk mengetahui apa yang masih perlu kamu cari. Angka simulasi tetap kamu isi dan tinjau sendiri.</p>
+        <p class="stage-sub">Mulai dari kategori usaha, lalu lanjutkan di satu chat yang bisa berpindah ke mode simulasi kapan saja.</p>
       </div>
 
       <div class="choice-grid-2">
-        <button class="choice-card" onclick="startBusinessConsultation()">
+        <button class="choice-card" onclick="beginNewProject(true)">
           <div class="choice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="choice-title">Belum, Konsul AI Dulu</div>
-          <div class="choice-note">Bahas ide dan data yang belum lengkap. AI membantu menyusun pertanyaan dan asumsi untuk kamu tinjau.</div>
+          <div class="choice-title">Mulai di chat</div>
+          <div class="choice-note">Pilih kategori, lalu bicarakan ide dan data dengan asisten.</div>
         </button>
 
-        <button class="choice-card" onclick="startFreshMvpForm()">
+        <button class="choice-card" onclick="beginNewProject(true)">
           <div class="choice-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-          <div class="choice-title">Ya, Sudah Punya Data</div>
-          <div class="choice-note">Langsung isi formulir parameter simulasi.</div>
+          <div class="choice-title">Saya sudah punya data</div>
+          <div class="choice-note">Pilih kategori lalu lanjutkan ke mode simulasi di chat proyek.</div>
         </button>
       </div>
 
@@ -1968,12 +1985,8 @@
           <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">Buat +</button>
         </div>
         <div>
-          <div class="ws-group-title">Usaha</div>
-          <div class="ws-project-list" data-project-list="business"></div>
-        </div>
-        <div>
-          <div class="ws-group-title">Ide</div>
-          <div class="ws-project-list" data-project-list="idea"></div>
+          <div class="ws-group-title">Chat &amp; Simulasi</div>
+          <div class="ws-project-list" data-project-list="workspace"></div>
         </div>
       </aside>
 
@@ -2047,12 +2060,8 @@
           <button class="proto-pill" style="background: var(--sage-dark); border-color: transparent;" onclick="go('q1')">Buat +</button>
         </div>
         <div>
-          <div class="ws-group-title">Usaha</div>
-          <div class="ws-project-list" data-project-list="business"></div>
-        </div>
-        <div>
-          <div class="ws-group-title">Ide</div>
-          <div class="ws-project-list" data-project-list="idea"></div>
+          <div class="ws-group-title">Chat &amp; Simulasi</div>
+          <div class="ws-project-list" data-project-list="workspace"></div>
         </div>
       </aside>
 
@@ -2064,7 +2073,11 @@
               <button class="back-pill" onclick="go('landing')">Kembali Ke Beranda</button>
               <button class="btn-secondary" style="min-height: 38px; padding:7px 14px; font-size:12px;" onclick="toggleSnowEffect()">Efek Salju</button>
             </div>
-            <button class="btn-primary" style="min-height: 40px; padding:8px 18px;" onclick="startFreshMvpForm(state.bizName || '')">Masukan Data &amp; Simulasi</button>
+            <div class="workspace-mode-switch" role="group" aria-label="Mode proyek">
+              <button type="button" id="workspaceChatModeBtn" class="btn-secondary active" onclick="setWorkspaceMode('chat')">Chat</button>
+              <button type="button" id="workspaceSimulationModeBtn" class="btn-secondary" onclick="setWorkspaceMode('simulation')">Mode simulasi</button>
+              <button type="button" id="continuePixelModeBtn" class="btn-secondary" hidden onclick="continuePixelSimulation()">Lanjutkan simulasi?</button>
+            </div>
           </div>
 
           <div class="ws-scroll-area">
@@ -2074,16 +2087,16 @@
             </div>
 
             <div class="shortcut-grid">
-              <button class="shortcut-card" onclick="sendMockChat('biz', 'Riset harga pasar kopi susu sekitar kampus')">Riset Harga Pasar</button>
-              <button class="shortcut-card" onclick="sendMockChat('biz', 'Hitung estimasi modal & HPP harian')">Rencana Modal &amp; HPP</button>
-              <button class="shortcut-card" onclick="sendMockChat('biz', 'Minta persetujuan paket bahan baku terbaik')">Persetujuan Aksi (HITL)</button>
-              <button class="shortcut-card" style="background: var(--terracotta-tint); color: var(--terracotta-text);" onclick="startFreshMvpForm(state.bizName || '')">Jalankan Simulasi</button>
+              <button class="shortcut-card" onclick="sendMockChat(state.chatMode, 'Data apa yang masih perlu aku siapkan untuk simulasi?')">Cek data yang kurang</button>
+              <button class="shortcut-card" onclick="sendMockChat(state.chatMode, 'Bantu aku meninjau biaya yang sudah aku tulis')">Tinjau biaya</button>
             </div>
 
             <div class="chat-stream" id="bizChatStream">
-              <div class="msg ai" id="bizWelcome">Ceritakan ide atau rencana usaha yang ingin kamu bahas. Setelah cukup jelas, kita bisa lanjut meninjau asumsi di formulir simulasi.</div>
+              <div class="msg ai" id="bizWelcome">Mari kita rapikan ide dan data usaha. Maksimal tiga pertanyaan per balasan dan empat putaran klarifikasi; setelah itu kita lanjutkan di mode simulasi.</div>
             </div>
           </div>
+
+          <div id="workspaceSimulationPanel" class="workspace-simulation" hidden></div>
 
           <div class="composer-wrap">
             <svg class="composer-snow-cap" viewBox="0 0 760 16" preserveAspectRatio="none" aria-hidden="true">
@@ -2099,12 +2112,12 @@
             <svg class="composer-star" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 2 L14.4 9.2 L22 12 L14.4 14.8 L12 22 L9.6 14.8 L2 12 L9.6 9.2 Z" fill="#D4A359" stroke="#B58338" stroke-width="1" />
             </svg>
-            <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat('biz')">
+            <form class="composer-box" onsubmit="event.preventDefault(); sendInputChat(state.chatMode)">
               <input id="bizInput" type="text" aria-label="Pesan konsultasi bisnis" placeholder="Ketik pesan (misal: Modal saya naik jadi 5 juta)" />
               <div class="composer-footer">
                 <div class="composer-meta">
                   <span class="mono" style="background:var(--bg-surface); padding:3px 9px; border-radius:999px;">SimuBiz Agent</span>
-                  <span>Sinkronisasi Prediksi Tab Aktif</span>
+                  <span id="workspaceComposerMode">Chat membantu menyiapkan data simulasi</span>
                 </div>
                 <button type="submit" class="composer-send" aria-label="Kirim pesan">
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
@@ -2131,6 +2144,8 @@
           <div class="form-banner"><span><strong>Masukkan asumsi sendiri.</strong> Hasil dihitung dari data yang kamu isi dan bukan prediksi pasar.</span></div>
           <div class="form-grid">
             <div class="field-group full"><label class="field-label" for="fBizName">Nama/ide usaha</label><input class="ghost-input" id="fBizName" maxlength="80" placeholder="Contoh: jasa jahit rumahan" /></div>
+            <div class="field-group full"><label class="field-label" for="fBusinessDescription">Deskripsi rencana usaha (opsional)</label><textarea class="ghost-input" id="fBusinessDescription" rows="3" maxlength="1200" placeholder="Ceritakan produk, pelanggan, cara jual, atau asumsi lain yang perlu dipertimbangkan."></textarea><p class="form-help">Deskripsi ini menjadi konteks untuk penjelasan hasil. Perhitungan tetap memakai angka di bawah.</p></div>
+            <div class="field-group full"><label class="field-label" for="fBusinessType">Model tempat usaha</label><select class="ghost-input" id="fBusinessType"></select></div>
             <div class="field-group"><label class="field-label" for="fCapital">Modal tersedia (Rp)</label><input class="ghost-input mono" id="fCapital" type="number" min="0" /></div>
             <div class="field-group"><label class="field-label" for="fStartupCost">Biaya awal (Rp)</label><input class="ghost-input mono" id="fStartupCost" type="number" min="0" /></div>
             <div class="field-group"><label class="field-label" for="fPrice">Harga jual per unit (Rp)</label><input class="ghost-input mono" id="fPrice" type="number" min="1" /></div>
@@ -2138,9 +2153,10 @@
             <div class="field-group"><label class="field-label" for="fFixedMonthly">Biaya tetap bulanan (Rp)</label><input class="ghost-input mono" id="fFixedMonthly" type="number" min="0" /></div>
             <div class="field-group"><label class="field-label" for="fDaysOpen">Hari operasional per bulan</label><input class="ghost-input mono" id="fDaysOpen" type="number" min="1" max="31" /></div>
             <div class="field-group"><label class="field-label" for="fCapacity">Kapasitas per hari (unit)</label><input class="ghost-input mono" id="fCapacity" type="number" min="1" /></div>
-            <div class="field-group"><label class="field-label" for="fScenarioLow">Penjualan rendah (unit/hari)</label><input class="ghost-input mono" id="fScenarioLow" type="number" min="0" /></div>
-            <div class="field-group"><label class="field-label" for="fScenarioBase">Penjualan sedang (unit/hari)</label><input class="ghost-input mono" id="fScenarioBase" type="number" min="0" /></div>
-            <div class="field-group"><label class="field-label" for="fScenarioHigh">Penjualan tinggi (unit/hari)</label><input class="ghost-input mono" id="fScenarioHigh" type="number" min="0" /></div>
+            <div class="field-group full"><p class="form-help">Rata-rata penjualan berikut opsional. Isi hanya jika kamu pernah berjualan atau punya catatan; kalau belum, kosongkan agar hasil menampilkan titik impas dan target perencanaan.</p></div>
+            <div class="field-group"><label class="field-label" for="fScenarioLow">Rata-rata saat sepi (unit/hari, opsional)</label><input class="ghost-input mono" id="fScenarioLow" type="number" min="0" /></div>
+            <div class="field-group"><label class="field-label" for="fScenarioBase">Rata-rata saat normal (unit/hari, opsional)</label><input class="ghost-input mono" id="fScenarioBase" type="number" min="0" /></div>
+            <div class="field-group"><label class="field-label" for="fScenarioHigh">Rata-rata saat ramai (unit/hari, opsional)</label><input class="ghost-input mono" id="fScenarioHigh" type="number" min="0" /></div>
           </div>
           <button class="btn-primary" type="button" onclick="reviewMvpSimulation()">Tinjau asumsi</button>
           <div id="mvpReview" class="preview-list" hidden style="margin-top:18px;" aria-live="polite"></div>
@@ -2181,7 +2197,7 @@
             <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" id="simPlayBtn" onclick="toggleSimPlay()">Jeda</button>
             <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" onclick="stepSimHour()">+1 Jam</button>
             <button class="btn-secondary" style="min-height: 38px; padding: 6px 14px; font-size: 13px;" onclick="resetSimulation()">Reset</button>
-            <button class="back-pill" style="min-height: 38px;" onclick="go('ws-biz')">Workspace</button>
+            <button class="back-pill" style="min-height: 38px;" onclick="finishPixelSimulation()">Selesaikan Simulasi</button>
           </div>
         </div>
 
@@ -2189,8 +2205,7 @@
           <canvas id="simCanvas" aria-label="Kanvas Simulasi Toko Interaktif"></canvas>
           <span class="stage-3d-hint" id="sim3dHint">Kawasan usaha • Pixel 2D</span>
           <div class="sim-3d-controls">
-            <button type="button" class="sim-3d-chip" id="chipModeGerobak" onclick="set3DAssetMode('gerobak')">Usaha Gerobak</button>
-            <button type="button" class="sim-3d-chip" id="chipModeRuko" onclick="set3DAssetMode('ruko')">Usaha Ruko</button>
+            <span class="sim-3d-chip" id="simBusinessTypeLabel" aria-live="polite">Model tempat: belum dipilih</span>
             <button type="button" class="sim-3d-chip" onclick="resetCamera3D()">Reset Kamera</button>
           </div>
         </div>
@@ -2373,11 +2388,13 @@
       loggedIn: false,
       currentView: 'landing',
       selectedCategory: 'Kuliner & Minuman',
-      selectedBusinessIdea: '',
-      bizName: 'Warung Kopi Senja',
-      initialCapital: 4500000,
-      price: 18000,
+      bizName: '',
+      initialCapital: 0,
+      price: 0,
       simRunning: false,
+      hasBusinessIdea: false,
+      chatMode: 'idea',
+      businessType: 'rumahan',
       simEndedDay: false,
       simDay: 1,
       simHour: 8,
@@ -2991,7 +3008,6 @@
 
     function set3DAssetMode(mode) {
       const normalized = mode === 'ruko' ? 'ruko' : 'gerobak';
-      state.businessType = normalized;
       if (sim3D) sim3D.setAssetMode(normalized);
       const map = { gerobak: 'chipModeGerobak', ruko: 'chipModeRuko' };
       Object.entries(map).forEach(([k, id]) => {
@@ -3003,29 +3019,54 @@
     }
 
     function selectBusinessType(type) {
-      const isRuko = type === 'ruko';
-      state.businessType = isRuko ? 'ruko' : 'gerobak';
+      state.businessType = state.selectedCategory === 'Kuliner & Minuman' && type === 'gerobak' ? 'gerobak' : (type === 'ruko' ? 'ruko' : 'rumahan');
       document.querySelectorAll('[data-business-type]').forEach(button => {
         const active = button.dataset.businessType === state.businessType;
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
       });
-      document.getElementById('typeBtnGerobak')?.classList.toggle('active', !isRuko);
-      document.getElementById('typeBtnRuko')?.classList.toggle('active', isRuko);
-
-      const presets = isRuko
-        ? { fBizName: 'Kafe & Ruko Senja', fCapital: '18500000', fTarget: 'Ruko 3 Lantai Area Strategis', fHours: '08:00 - 22:00', fStock: '120', fPrice: '22000', fDailyCap: '1150000' }
-        : { fBizName: 'Bakso Gerobak Senja', fCapital: '2500000', fTarget: 'Mahasiswa & Pekerja (Grobakan)', fHours: '10:00 - 21:00', fStock: '55', fPrice: '15000', fDailyCap: '340000' };
-
-      Object.entries(presets).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.dataset.ghost = val;
-        el.placeholder = val;
-        if (el.value) el.value = val;
-      });
+      const input = document.getElementById('fBusinessType');
+      if (input) input.value = state.businessType;
       updateFormBlueprint();
-      set3DAssetMode(state.businessType);
+    }
+
+    function applyBusinessTypeOptions() {
+      const selector = document.getElementById('businessTypeSelector');
+      const isFood = state.selectedCategory === 'Kuliner & Minuman';
+      if (selector) selector.hidden = !isFood;
+      const select = document.getElementById('fBusinessType');
+      if (select) {
+        select.replaceChildren();
+        (isFood ? [['gerobak', 'Gerobak'], ['ruko', 'Ruko / toko']] : [['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan / online']]).forEach(([value, label]) => {
+          const option = document.createElement('option'); option.value = value; option.textContent = label; select.appendChild(option);
+        });
+        if (!isFood && state.businessType === 'gerobak') state.businessType = 'rumahan';
+        select.value = state.businessType;
+      }
+      document.querySelectorAll('[data-business-type]').forEach(button => {
+        const active = button.dataset.businessType === state.businessType;
+        button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
+      });
+      set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
+    }
+
+    function setWorkspaceMode(mode, options = {}) {
+      state.chatMode = mode === 'simulation' ? 'simulation' : 'chat';
+      const chat = state.chatMode === 'chat';
+      const streamArea = document.querySelector('#view-ws-biz .ws-scroll-area');
+      const composer = document.querySelector('#view-ws-biz .composer-wrap');
+      const panel = document.getElementById('workspaceSimulationPanel');
+      document.body.classList.toggle('workspace-simulation-active', !chat && state.currentView === 'ws-biz');
+      if (streamArea) streamArea.hidden = !chat;
+      if (composer) composer.hidden = !chat;
+      if (panel) panel.hidden = chat;
+      document.getElementById('workspaceChatModeBtn')?.classList.toggle('active', chat);
+      document.getElementById('workspaceSimulationModeBtn')?.classList.toggle('active', !chat);
+      document.getElementById('workspaceComposerMode').textContent = chat ? 'Chat membantu menyiapkan data simulasi' : 'Mode simulasi';
+      const project = loadSavedProjects().find(item => item.id === (activeChatProjectId || activeProjectId));
+      document.getElementById('continuePixelModeBtn').hidden = !project?.data?.pixelSimulation;
+      if (options.navigate !== false && state.currentView !== 'ws-biz') go('ws-biz');
+      if (!chat) updateFormBlueprint();
     }
 
     /* ==================== INIT & NAVIGATION ==================== */
@@ -3046,14 +3087,19 @@
 
       hero3D = null; // adegan pixel (pixel-scene.js) menggantikan 3D
       sim3D = null;
-      state.businessType = 'gerobak';
-      set3DAssetMode('gerobak');
+      const formSection = document.getElementById('view-form');
+      const simulationPanel = document.getElementById('workspaceSimulationPanel');
+      const formContent = formSection?.querySelector('.split-stage');
+      if (formContent && simulationPanel) simulationPanel.appendChild(formContent);
+      formSection?.remove();
+      applyBusinessTypeOptions();
       initWorkspaceSnow('snowIdea');
       initWorkspaceSnow('snowBiz');
       renderAuthUI();
       updateApiKeyBadge();
     renderSavedProjects();
       updateFormBlueprint();
+      setWorkspaceMode('chat', { navigate: false });
     });
 
     function smoothScrollToTop() {
@@ -3151,6 +3197,7 @@
       });
 
       state.currentView = viewId;
+      document.body.classList.toggle('workspace-simulation-active', viewId === 'ws-biz' && state.chatMode === 'simulation');
       if (lenisInstance) lenisInstance.scrollTo(0, { immediate: true });
       else window.scrollTo({ top: 0, behavior: 'instant' });
 
@@ -3242,33 +3289,47 @@
     function selectCategory(cat) {
       state.selectedCategory = cat;
       state.selectedBusinessIdea = '';
-      activeProjectId = null;
-      document.getElementById('ideaContextLabel').textContent = 'Kategori dipilih: ' + cat;
-      const stream = document.getElementById('ideaChatStream');
-      stream.replaceChildren();
-      const welcome = document.createElement('div');
-      welcome.className = 'msg ai';
-      welcome.textContent = `Kita mulai eksplorasi ide di bidang ${cat}. Ceritakan modal, minat, waktu, dan sumber daya yang kamu punya supaya rekomendasinya lebih sesuai.`;
-      stream.appendChild(welcome);
-      activeChatProjectId = `chat-${Date.now()}`;
-      saveChatProject('idea');
-      go('ws-idea');
-    }
-
-    function startBusinessConsultation() {
       state.bizName = '';
-      state.selectedBusinessIdea = '';
-      activeProjectId = null;
+      applyBusinessTypeOptions();
+      document.getElementById('fBizName').value = '';
+      document.getElementById('wsBizTitle').textContent = state.hasBusinessIdea ? 'Rencana Usaha' : 'Cari Ide Usaha';
       const stream = document.getElementById('bizChatStream');
       stream.replaceChildren();
       const welcome = document.createElement('div');
       welcome.className = 'msg ai';
-      welcome.textContent = 'Kita mulai dari rencana baru. Ceritakan ide usaha, modal, lokasi, dan data yang sudah kamu punya. Aku akan bantu merapikan asumsi sebelum simulasi.';
+      welcome.textContent = state.hasBusinessIdea
+        ? `Kita rapikan ide usaha di bidang ${cat}. Ceritakan ide yang sudah kamu punya; aku bantu mengumpulkan data penting untuk simulasi tanpa mengarang angka.`
+        : `Kita mulai mencari ide di bidang ${cat}. Ceritakan minat, modal, waktu, dan sumber daya yang kamu punya. Aku akan bantu memilih pola yang layak ditinjau, lalu kita susun data simulasi.`;
       stream.appendChild(welcome);
       activeChatProjectId = `chat-${Date.now()}`;
-      saveChatProject('biz');
-      document.getElementById('wsBizTitle').textContent = 'Konsultasi Rencana Usaha';
-      go('ws-biz');
+      activeProjectId = activeChatProjectId;
+      state.chatMode = 'chat';
+      saveChatProject(state.hasBusinessIdea ? 'biz' : 'idea');
+      setWorkspaceMode('chat');
+    }
+
+    function beginNewProject(hasIdea) {
+      state.hasBusinessIdea = Boolean(hasIdea);
+      state.selectedBusinessIdea = '';
+      state.bizName = '';
+      state.selectedCategory = 'Kuliner & Minuman';
+      state.businessType = 'gerobak';
+      activeProjectId = null;
+      activeChatProjectId = null;
+      window.pendingMvpSimulation = null;
+      document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input').forEach(input => { input.value = ''; delete input.dataset.ghost; });
+      document.getElementById('mvpReview').replaceChildren(); document.getElementById('mvpReview').hidden = true;
+      document.getElementById('mvpResults').replaceChildren(); document.getElementById('mvpResults').hidden = true;
+      document.getElementById('openPixelSimulationBtn').hidden = true;
+      document.getElementById('categoryPrompt').textContent = hasIdea
+        ? 'Pilih bidang usaha yang paling dekat dengan idemu. Setelah itu, chat akan membantu merapikan data simulasi.'
+        : 'Pilih bidang yang ingin kamu eksplorasi. Setelah itu, chat akan membantu mencari ide berdasarkan kondisi yang kamu ceritakan.';
+      applyBusinessTypeOptions();
+      go('q3');
+    }
+
+    function startBusinessConsultation() {
+      beginNewProject(true);
     }
 
     function switchProject(name, capital, stock, price, dailyCap, btnEl) {
@@ -3296,7 +3357,7 @@
 
     /* Form & Ghost Tab */
     function updateFormBlueprint() {
-      const inputs = Array.from(document.querySelectorAll('#view-form .form-card .form-grid .ghost-input'));
+      const inputs = Array.from(document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input'));
       const filled = inputs.filter(input => input.value.trim().length > 0).length;
       const pct = Math.max(15, Math.round((filled / Math.max(1, inputs.length)) * 100));
       const fillBar = document.getElementById('formProgressFill');
@@ -3317,7 +3378,7 @@
     document.querySelectorAll('.ghost-input').forEach(input => {
       input.addEventListener('input', () => {
         updateFormBlueprint();
-        if (input.closest('#view-form')) {
+        if (input.closest('#workspaceSimulationPanel')) {
           window.pendingMvpSimulation = null;
           const review = document.getElementById('mvpReview');
           const results = document.getElementById('mvpResults');
@@ -3326,6 +3387,11 @@
           results.replaceChildren();
           results.hidden = true;
           document.getElementById('openPixelSimulationBtn').hidden = true;
+        }
+      });
+      input.addEventListener('change', () => {
+        if (input.closest('#workspaceSimulationPanel') && activeChatProjectId) {
+          saveCurrentProject({ ...readMvpInputs(), calculationResult: null, pixelSimulation: null });
         }
       });
       input.addEventListener('keydown', (e) => {
@@ -3375,11 +3441,12 @@
 
       if (mode === 'sim') {
         const ctrlPrice = Number(document.getElementById('ctrlPrice')?.value) || state.price;
-        const ctrlDailyCap = Number(document.getElementById('ctrlDailyCap')?.value) || 520000;
+        const ctrlDailyCap = Number(document.getElementById('ctrlDailyCap')?.value) || 0;
+        const variableCost = Number(window.pendingMvpSimulation?.variableCostPerUnit) || 0;
         const ctrlStock = Number(document.getElementById('ctrlStock')?.value) || 65;
         const soldSoFar = state.buyersToday;
-        const netSoFar = state.revToday - ctrlDailyCap;
-        const needUnits = Math.max(0, Math.ceil(ctrlDailyCap / ctrlPrice) - soldSoFar);
+        const netSoFar = state.revToday - ctrlDailyCap - variableCost * soldSoFar;
+        const needUnits = Math.max(0, Math.ceil(ctrlDailyCap / Math.max(1, ctrlPrice - variableCost)) - soldSoFar);
 
         if (lower.includes('stok') || lower.includes('habis') || lower.includes('tambah')) {
           return state.stockLeft <= 10
@@ -3406,26 +3473,31 @@
 
     async function getAIReply(mode, promptText) {
       const localFallback = generateSmartLocalReply(mode, promptText);
-      const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
+      const streamId = 'bizChatStream';
       const stream = document.getElementById(streamId);
-      const conversation = stream ? Array.from(stream.querySelectorAll('.msg')).slice(0, -2).map(node => ({
+      const nodes = stream ? Array.from(stream.querySelectorAll('.msg')) : [];
+      const conversation = nodes.slice(0, mode === 'sim' ? -1 : -2).map(node => ({
         role: node.classList.contains('user') ? 'user' : 'ai',
         text: node.textContent.trim(),
-      })).filter(message => message.text) : [];
+      })).filter(message => message.text);
+      const userTurns = conversation.filter(message => message.role === 'user').length + 1;
       try {
         const response = await fetch('/api/agent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'chat', mode, prompt: promptText, context: { category: state.selectedCategory, businessName: mode === 'biz' ? state.bizName || null : null }, conversation }),
+          body: JSON.stringify({ action: 'chat', mode, prompt: promptText, context: { category: state.selectedCategory, hasBusinessIdea: state.hasBusinessIdea, businessName: state.bizName || state.selectedBusinessIdea || null, businessType: state.businessType, businessDescription: document.getElementById('fBusinessDescription')?.value || '', simulationData: window.pendingMvpSimulation || null }, conversation }),
         });
         const data = await response.json();
-        if (!response.ok) return localFallback;
-        if (data.mode === 'local') return `${localFallback}\n\n[Mode lokal: Gemini belum dikonfigurasi di backend.]`;
+        if (!response.ok || data.mode === 'local') {
+          if (userTurns >= 4 && mode !== 'sim') return 'Kita sudah cukup lama mengumpulkan informasi. Aku berhenti bertanya dulu. Buka Mode simulasi untuk melihat data yang sudah ada, mengisi bagian yang masih kosong, lalu meninjau hasil sebelum dihitung.';
+          return `${localFallback}\n\n[Mode lokal: Gemini belum dikonfigurasi di backend.]`;
+        }
         const reply = String(data.text || localFallback);
         const promisesQuestions = /pertanyaan berikut|jawab beberapa pertanyaan|mari kita jawab|beberapa hal.*perjelas/i.test(reply);
         if (mode !== 'sim' && promisesQuestions && !/[?？]/.test(reply)) return localFallback;
         return reply;
       } catch (_) {
+        if (userTurns >= 4 && mode !== 'sim') return 'Kita sudah cukup lama mengumpulkan informasi. Aku berhenti bertanya dulu. Buka Mode simulasi untuk melihat data yang sudah ada, mengisi bagian yang masih kosong, lalu meninjau hasil sebelum dihitung.';
         return `${localFallback}\n\n[Mode lokal: backend tidak tersedia.]`;
       }
     }
@@ -3452,16 +3524,56 @@
     }
 
     async function sendMockChat(mode, promptText) {
-      const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
+      const streamId = 'bizChatStream';
+      const projectMode = state.hasBusinessIdea ? 'biz' : 'idea';
       appendMsg(streamId, promptText, 'user');
+      if (state.chatMode === 'chat') saveChatProject(projectMode);
       const pending = appendMsg(streamId, 'Menghitung analisis...', 'ai');
       const reply = await getAIReply(mode, promptText);
       renderSafeMarkdown(pending, reply);
-      saveChatProject(mode);
+      if (!state.hasBusinessIdea) await appendCatalogMatchesFromChat();
+      saveChatProject(projectMode);
+    }
+
+    async function appendCatalogMatchesFromChat() {
+      const stream = document.getElementById('bizChatStream');
+      const userText = Array.from(stream.querySelectorAll('.msg.user')).map(node => node.textContent).join(' ');
+      if (!userText.trim()) return;
+      const budgetMatch = userText.match(/(?:rp\s*)?(\d+(?:[.,]\d+)?)\s*(juta|jt|ribu|rb)/i);
+      let budget = 0;
+      if (budgetMatch) budget = Number(budgetMatch[1].replace(',', '.')) * (/juta|jt/i.test(budgetMatch[2]) ? 1000000 : 1000);
+      const hoursMatch = userText.match(/(\d+)\s*jam/i);
+      let data;
+      try {
+        const response = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'match', profile: { category: state.selectedCategory, budget, interests: [userText], resources: [userText], availableHours: Number(hoursMatch?.[1] || 0) } }) });
+        data = await response.json();
+        if (!response.ok || !Array.isArray(data.patterns)) return;
+      } catch (_) { return; }
+      stream.querySelector('.catalog-suggestions')?.remove();
+      const box = document.createElement('section'); box.className = 'catalog-suggestions';
+      const title = document.createElement('p'); title.className = 'preview-sub'; title.textContent = 'Beberapa pola katalog untuk dipertimbangkan. Ini bukan bukti permintaan pasar atau rekomendasi yang pasti cocok.'; box.appendChild(title);
+      data.patterns.forEach(pattern => {
+        const card = document.createElement('div'); card.className = 'preview-row';
+        const detail = document.createElement('span');
+        const name = document.createElement('strong'); name.textContent = pattern.name;
+        const notes = document.createElement('p'); notes.className = 'preview-sub'; notes.textContent = pattern.matchReasons?.length ? pattern.matchReasons.join(' · ') : 'Belum ada tag yang cukup untuk menilai kecocokan; tinjau secara manual.';
+        detail.append(name, notes);
+        const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'btn-secondary'; choose.textContent = state.selectedBusinessIdea === pattern.name ? 'Dipilih' : 'Pilih ide';
+        choose.addEventListener('click', () => {
+          state.selectedBusinessIdea = pattern.name; state.bizName = pattern.name;
+          document.getElementById('fBizName').value = pattern.name;
+          document.getElementById('wsBizTitle').textContent = pattern.name;
+          stream.querySelectorAll('.catalog-suggestions button').forEach(button => { button.textContent = 'Pilih ide'; });
+          choose.textContent = 'Dipilih';
+          saveChatProject('idea');
+        });
+        card.append(detail, choose); box.appendChild(card);
+      });
+      stream.appendChild(box); stream.scrollTop = stream.scrollHeight;
     }
 
     function sendInputChat(mode) {
-      const inputEl = document.getElementById(mode === 'idea' ? 'ideaInput' : 'bizInput');
+      const inputEl = document.getElementById('bizInput');
       const val = inputEl.value.trim();
       if (!val) return;
       inputEl.value = '';
@@ -3550,11 +3662,12 @@
     }
 
     function startFreshMvpForm(businessName = '') {
-      activeProjectId = null;
+      if (!activeChatProjectId) activeChatProjectId = `chat-${Date.now()}`;
+      activeProjectId = activeChatProjectId;
       window.pendingMvpSimulation = null;
       window.selectedBusinessPattern = null;
-      state.bizName = String(businessName || '').trim();
-      document.querySelectorAll('#view-form .form-card .form-grid .ghost-input').forEach(input => {
+      state.bizName = String(businessName || state.selectedBusinessIdea || '').trim();
+      document.querySelectorAll('#workspaceSimulationPanel .form-card .form-grid .ghost-input').forEach(input => {
         input.value = '';
         delete input.dataset.ghost;
         const hint = input.parentElement.querySelector('.tab-hint');
@@ -3572,13 +3685,17 @@
       results.hidden = true;
       document.getElementById('openPixelSimulationBtn').hidden = true;
       updateFormBlueprint();
-      go('form');
+      setWorkspaceMode('simulation');
+      saveChatProject(state.hasBusinessIdea ? 'biz' : 'idea');
     }
 
     function readMvpInputs() {
-      const number = id => Number(document.getElementById(id).value);
+      const number = id => { const value = document.getElementById(id).value.trim(); return value === '' ? null : Number(value); };
       return {
         businessName: document.getElementById('fBizName').value.trim(),
+        businessDescription: document.getElementById('fBusinessDescription').value.trim(),
+        businessType: document.getElementById('fBusinessType').value || state.businessType,
+        category: state.selectedCategory,
         availableCapital: number('fCapital'),
         startupCost: number('fStartupCost'),
         pricePerUnit: number('fPrice'),
@@ -3618,12 +3735,13 @@
     function renderSavedProjects() {
       document.querySelectorAll('[data-project-list]').forEach(list => {
         const kind = list.dataset.projectList;
-        const projects = loadSavedProjects().filter(item => item.kind === kind);
+        const all = loadSavedProjects();
+        const projects = kind === 'workspace' ? all.filter(item => ['workspace', 'idea', 'business'].includes(item.kind)) : all.filter(item => item.kind === kind);
         list.replaceChildren();
         if (!projects.length) {
           const empty = document.createElement('p');
           empty.className = 'ws-empty-note';
-          empty.textContent = kind === 'business' ? 'Belum ada usaha tersimpan.' : 'Belum ada ide tersimpan.';
+          empty.textContent = kind === 'workspace' ? 'Belum ada chat atau simulasi tersimpan.' : (kind === 'business' ? 'Belum ada usaha tersimpan.' : 'Belum ada ide tersimpan.');
           list.appendChild(empty);
           return;
         }
@@ -3631,7 +3749,8 @@
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'ws-chat-item';
-          button.textContent = project.data.businessName || 'Usaha baru';
+          const fallback = project.data.category ? (project.data.mode === 'idea' ? `Eksplorasi ${project.data.category}` : `Rencana ${project.data.category}`) : 'Rencana usaha';
+          button.textContent = project.data.title || (project.data.businessName && !['Rencana usaha baru', 'Usaha baru'].includes(project.data.businessName) ? project.data.businessName : fallback);
           button.addEventListener('click', () => openSavedProject(project.id));
           list.appendChild(button);
         });
@@ -3639,34 +3758,36 @@
     }
 
     function saveChatProject(mode) {
-      const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
-      const stream = document.getElementById(streamId);
+      const stream = document.getElementById('bizChatStream');
       if (!stream) return;
-      const id = activeChatProjectId || `chat-${Date.now()}`;
+      const id = activeChatProjectId || activeProjectId || `chat-${Date.now()}`;
       const existing = loadSavedProjects();
       const prior = existing.find(item => item.id === id);
       const conversation = Array.from(stream.querySelectorAll('.msg')).map(node => ({
         role: node.classList.contains('user') ? 'user' : 'ai',
         text: node.textContent.trim()
       })).filter(item => item.text);
-      const title = mode === 'idea' ? `Eksplorasi: ${state.selectedCategory}` : (state.bizName || 'Rencana usaha baru');
-      const project = { id, kind: 'idea', data: { mode, businessName: title, category: state.selectedCategory, conversation }, updatedAt: new Date().toISOString() };
+      const title = state.bizName || state.selectedBusinessIdea || (state.selectedCategory ? `${mode === 'idea' ? 'Eksplorasi' : 'Rencana'} ${state.selectedCategory}` : 'Rencana usaha');
+      const priorName = prior?.data?.businessName && !/^(Eksplorasi:|Rencana usaha baru|Rencana |Usaha baru)/.test(prior.data.businessName) ? prior.data.businessName : '';
+      const project = { id, kind: 'workspace', data: { ...(prior?.data || {}), mode, chatMode: state.chatMode, hasBusinessIdea: state.hasBusinessIdea, businessName: state.bizName || state.selectedBusinessIdea || priorName, title, category: state.selectedCategory, businessType: state.businessType, businessDescription: document.getElementById('fBusinessDescription')?.value || prior?.data?.businessDescription || '', conversation }, updatedAt: new Date().toISOString() };
       const index = existing.findIndex(item => item.id === id);
       if (index >= 0) existing[index] = project; else existing.unshift(project);
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
       activeChatProjectId = id;
+      activeProjectId = id;
       renderSavedProjects();
     }
 
     function saveCurrentProject(data) {
       const projects = loadSavedProjects();
-      const id = activeProjectId || `project-${Date.now()}`;
+      const id = activeChatProjectId || activeProjectId || `chat-${Date.now()}`;
       const index = projects.findIndex(item => item.id === id);
       const previous = index >= 0 ? projects[index] : null;
-      const next = { id, kind: 'business', data: { ...(previous?.data || {}), ...data }, updatedAt: new Date().toISOString() };
+      const next = { id, kind: 'workspace', data: { ...(previous?.data || {}), ...data, title: data.businessName || previous?.data?.title || 'Rencana usaha', conversation: previous?.data?.conversation || [], chatMode: state.chatMode }, updatedAt: new Date().toISOString() };
       if (index >= 0) projects[index] = next; else projects.unshift(next);
       localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects.slice(0, 30)));
       activeProjectId = id;
+      activeChatProjectId = id;
       renderSavedProjects();
     }
 
@@ -3684,44 +3805,44 @@
         dailyCost, net: netToday, stockLeft: state.stockLeft, cash: state.cash,
         savedAt: new Date().toISOString()
       }].slice(-90);
-      saveCurrentProject({ ...base, businessName: state.bizName || base.businessName, pixelSimulation: { dailyHistory, lastDay: state.simDay } });
+      saveCurrentProject({ ...base, businessName: state.bizName || base.businessName, pixelSimulation: { ...(base.pixelSimulation || {}), dailyHistory, lastDay: state.simDay, status: 'paused', settings: readPixelGameSettings(), hourlySales: window.currentAgentPixelDay?.hourlySales || base.pixelSimulation?.hourlySales || null, resumeState: { simDay: state.simDay, simHour: state.simHour, cash: state.cash, revToday: state.revToday, buyersToday: state.buyersToday, stockLeft: state.stockLeft, simEndedDay: state.simEndedDay } } });
     }
 
     function openSavedProject(id) {
       const project = loadSavedProjects().find(item => item.id === id);
       if (!project) return;
-      if (project.kind === 'idea') {
-        activeChatProjectId = project.id;
-        const mode = project.data.mode || 'idea';
-        const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
-        const stream = document.getElementById(streamId);
-        stream.replaceChildren();
-        (project.data.conversation || []).forEach(message => appendMsg(streamId, message.text, message.role));
-        if (mode === 'idea') {
-          state.selectedCategory = project.data.category || state.selectedCategory;
-          document.getElementById('ideaContextLabel').textContent = 'Kategori dipilih: ' + state.selectedCategory;
-          go('ws-idea');
-        } else {
-          state.bizName = project.data.businessName || '';
-          document.getElementById('wsBizTitle').textContent = 'Konsultasi Rencana Usaha';
-          go('ws-biz');
-        }
-        return;
-      }
+      activeChatProjectId = project.id;
       activeProjectId = project.id;
       const d = project.data;
-      const map = { fBizName:'businessName', fCapital:'availableCapital', fStartupCost:'startupCost', fPrice:'pricePerUnit', fUnitCost:'variableCostPerUnit', fFixedMonthly:'fixedMonthly', fDaysOpen:'operatingDays', fCapacity:'capacityPerDay', fScenarioLow:null, fScenarioBase:null, fScenarioHigh:null };
-      Object.entries(map).forEach(([id,key]) => {
-        const input=document.getElementById(id);
-        if (id==='fScenarioLow') input.value=d.unitsPerDay.low;
-        else if (id==='fScenarioBase') input.value=d.unitsPerDay.base;
-        else if (id==='fScenarioHigh') input.value=d.unitsPerDay.high;
-        else input.value=d[key];
-      });
-      window.pendingMvpSimulation = d;
+      state.selectedCategory = d.category || state.selectedCategory;
+      state.hasBusinessIdea = Boolean(d.hasBusinessIdea || d.mode === 'biz');
+      state.businessType = d.businessType || 'rumahan';
+      state.bizName = d.businessName && !/^(Eksplorasi:|Rencana usaha baru|Rencana |Usaha baru)/.test(d.businessName) ? d.businessName : '';
+      state.selectedBusinessIdea = d.businessName || '';
+      document.getElementById('wsBizTitle').textContent = state.bizName || 'Chat & Simulasi';
+      applyBusinessTypeOptions();
+      const stream = document.getElementById('bizChatStream');
+      stream.replaceChildren();
+      (d.conversation || []).forEach(message => appendMsg('bizChatStream', message.text, message.role));
+      const formMap = { fBusinessDescription:'businessDescription', fCapital:'availableCapital', fStartupCost:'startupCost', fPrice:'pricePerUnit', fUnitCost:'variableCostPerUnit', fFixedMonthly:'fixedMonthly', fDaysOpen:'operatingDays', fCapacity:'capacityPerDay' };
+      document.getElementById('fBizName').value = state.bizName;
+      Object.entries(formMap).forEach(([id, key]) => { const input = document.getElementById(id); if (input) input.value = d[key] ?? ''; });
+      const sales = d.unitsPerDay || {};
+      document.getElementById('fScenarioLow').value = sales.low ?? '';
+      document.getElementById('fScenarioBase').value = sales.base ?? '';
+      document.getElementById('fScenarioHigh').value = sales.high ?? '';
+      window.pendingMvpSimulation = d.pricePerUnit ? d : null;
       document.getElementById('mvpReview').hidden = true;
       const results = document.getElementById('mvpResults');
       results.replaceChildren();
+      if (d.calculationResult) {
+        const heading = document.createElement('h2'); heading.className = 'preview-head'; heading.textContent = 'Hasil simulasi tersimpan'; results.appendChild(heading);
+        const result = d.calculationResult;
+        addMvpRow(results, 'Titik impas biaya tetap', `${result.breakEvenUnitsMonthly} unit/bulan (sekitar ${result.breakEvenUnitsPerDay} unit/hari)`);
+        if (!result.hasSalesData) addMvpRow(results, 'Target perencanaan (+20%)', `${result.idealUnitsPerDay} unit/hari`);
+        (result.scenarios || []).forEach(scenario => { const title = document.createElement('p'); title.className = 'field-label'; title.textContent = `Rata-rata saat ${scenario.label.toLowerCase()}`; results.appendChild(title); addMvpRow(results, 'Rata-rata per hari', `${scenario.unitsPerDay} unit`); addMvpRow(results, 'Laba operasi estimasi', formatMvpMoney(scenario.netProfit)); });
+        results.hidden = false;
+      }
       const history = d.pixelSimulation?.dailyHistory || [];
       if (history.length) {
         const heading = document.createElement('h2');
@@ -3736,12 +3857,13 @@
         note.textContent = 'Riwayat tersimpan di browser ini.';
         results.appendChild(note);
         results.hidden = false;
-      } else {
+      } else if (!d.calculationResult) {
         results.hidden = true;
       }
-      document.getElementById('openPixelSimulationBtn').hidden = false;
+      document.getElementById('openPixelSimulationBtn').hidden = !d.calculationResult;
+      document.getElementById('continuePixelModeBtn').hidden = !d.pixelSimulation;
       updateFormBlueprint();
-      go('form');
+      setWorkspaceMode(d.calculationResult ? 'simulation' : 'chat');
     }
 
     function reviewMvpSimulation() {
@@ -3751,22 +3873,27 @@
       results.replaceChildren();
       review.replaceChildren();
       try {
-        const requiredFields = ['fBizName', 'fCapital', 'fStartupCost', 'fPrice', 'fUnitCost', 'fFixedMonthly', 'fDaysOpen', 'fCapacity', 'fScenarioLow', 'fScenarioBase', 'fScenarioHigh'];
+        const requiredFields = ['fBizName', 'fCapital', 'fStartupCost', 'fPrice', 'fUnitCost', 'fFixedMonthly', 'fDaysOpen', 'fCapacity'];
         const missingFields = requiredFields.filter(id => !document.getElementById(id).value.trim());
         if (missingFields.length) throw new Error('Isi semua kolom asumsi sebelum meninjau. Untuk biaya yang memang tidak ada, isi 0.');
         window.pendingMvpSimulation = readMvpInputs();
         const data = window.pendingMvpSimulation;
+        if (data.unitsPerDay.low != null && (data.unitsPerDay.low > data.capacityPerDay || data.unitsPerDay.base > data.capacityPerDay || data.unitsPerDay.high > data.capacityPerDay)) throw new Error('Rata-rata penjualan tidak boleh melebihi kapasitas per hari.');
+        const sales = ['fScenarioLow', 'fScenarioBase', 'fScenarioHigh'].map(id => document.getElementById(id).value.trim());
+        if (sales.some(Boolean) && !sales.every(Boolean)) throw new Error('Rata-rata sepi, normal, dan ramai harus diisi semua, atau dikosongkan semua.');
         const list = document.createElement('p');
         list.className = 'preview-sub';
-        list.textContent = 'Periksa asumsi sebelum menyetujui perhitungan. Jumlah terjual adalah skenario yang kamu masukkan, bukan prediksi pasar.';
+        list.textContent = 'Periksa asumsi sebelum menyetujui perhitungan. Deskripsi hanya menjadi konteks; angka dihitung dari inputmu.';
         review.appendChild(list);
         addMvpRow(review, 'Ide usaha', data.businessName || 'Usaha simulasi');
+        addMvpRow(review, 'Deskripsi tambahan', data.businessDescription || 'Tidak ditambahkan');
         addMvpRow(review, 'Modal tersedia', formatMvpMoney(data.availableCapital));
         addMvpRow(review, 'Biaya awal', formatMvpMoney(data.startupCost));
         addMvpRow(review, 'Harga jual / biaya variabel per unit', `${formatMvpMoney(data.pricePerUnit)} / ${formatMvpMoney(data.variableCostPerUnit)}`);
         addMvpRow(review, 'Biaya tetap per bulan', formatMvpMoney(data.fixedMonthly));
         addMvpRow(review, 'Hari operasi / kapasitas harian', `${data.operatingDays} hari / ${data.capacityPerDay} unit`);
-        addMvpRow(review, 'Skenario penjualan rendah / sedang / tinggi', `${data.unitsPerDay.low} / ${data.unitsPerDay.base} / ${data.unitsPerDay.high} unit per hari`);
+        addMvpRow(review, 'Model tempat usaha', data.businessType === 'gerobak' ? 'Gerobak' : (data.businessType === 'ruko' ? 'Ruko / toko' : 'Rumahan / online'));
+        addMvpRow(review, 'Rata-rata penjualan (sepi / normal / ramai)', data.unitsPerDay.low == null ? 'Belum ada data; akan dihitung titik impas dan target perencanaan' : `${data.unitsPerDay.low} / ${data.unitsPerDay.base} / ${data.unitsPerDay.high} unit/hari`);
         const approve = document.createElement('button');
         approve.type = 'button';
         approve.className = 'btn-primary';
@@ -3803,13 +3930,27 @@
         const result = agentData.result || agentData;
         const heading = document.createElement('h2');
         heading.className = 'preview-head';
-        heading.textContent = 'Hasil simulasi bulanan';
+        heading.textContent = 'Ringkasan hasil';
         results.appendChild(heading);
+        const summary = document.createElement('p');
+        summary.className = 'preview-sub';
+        summary.textContent = result.hasSalesData
+          ? `Berdasarkan rata-rata yang kamu berikan, penjualan sepi ${result.assumptions.unitsPerDay.low}, normal ${result.assumptions.unitsPerDay.base}, dan ramai ${result.assumptions.unitsPerDay.high} unit per hari. Angka di bawah adalah hitungan dari asumsi tersebut, bukan ramalan.`
+          : `Kamu belum memasukkan catatan penjualan. Dengan margin kontribusi ${formatMvpMoney(result.assumptions.pricePerUnit - result.assumptions.variableCostPerUnit)} per unit, titik impas operasional sekitar ${result.breakEvenUnitsPerDay} unit per hari. Target perencanaan dengan buffer 20% sekitar ${result.idealUnitsPerDay} unit per hari; buffer ini bukan estimasi permintaan.`;
+        results.appendChild(summary);
+        if (result.breakEvenUnitsPerDay > result.assumptions.capacityPerDay) {
+          const warning = document.createElement('p'); warning.className = 'preview-sub';
+          warning.textContent = `Titik impas saat ini (${result.breakEvenUnitsPerDay} unit/hari) melebihi kapasitas yang kamu isi (${result.assumptions.capacityPerDay} unit/hari). Dengan asumsi ini, biaya tetap belum tertutup; periksa biaya, harga, kapasitas, atau jam operasi.`;
+          results.appendChild(warning);
+        }
         result.scenarios.forEach(scenario => {
           const title = document.createElement('p');
           title.className = 'field-label';
-          title.textContent = `Skenario ${scenario.label}`;
+          title.textContent = `Rata-rata saat ${scenario.label.toLowerCase()}`;
           results.appendChild(title);
+          const bar = document.createElement('div'); bar.className = 'scenario-bar';
+          const fill = document.createElement('div'); fill.style.height = '100%'; fill.style.width = `${Math.max(2, Math.min(100, scenario.unitsPerDay / Math.max(1, result.assumptions.unitsPerDay.high) * 100))}%`; fill.style.background = 'var(--terracotta)'; fill.style.borderRadius = 'inherit'; bar.appendChild(fill); results.appendChild(bar);
+          addMvpRow(results, 'Rata-rata per hari', `${scenario.unitsPerDay} unit`);
           addMvpRow(results, 'Unit terjual', `${scenario.unitsMonthly} unit`);
           addMvpRow(results, 'Omzet', formatMvpMoney(scenario.revenue));
           addMvpRow(results, 'Laba operasi estimasi', formatMvpMoney(scenario.netProfit));
@@ -3817,6 +3958,10 @@
         });
         addMvpRow(results, 'Titik impas biaya tetap', `${result.breakEvenUnitsMonthly} unit/bulan (sekitar ${result.breakEvenUnitsPerDay} unit/hari)`);
         addMvpRow(results, 'Kekurangan terhadap biaya awal', formatMvpMoney(result.startupCapitalGap));
+        if (!result.hasSalesData) {
+          addMvpRow(results, 'Target minimal titik impas', `${result.breakEvenUnitsPerDay} unit/hari`);
+          addMvpRow(results, 'Target perencanaan (+20%)', `${result.idealUnitsPerDay} unit/hari`);
+        }
         const disclaimer = document.createElement('p');
         disclaimer.className = 'preview-sub';
         disclaimer.textContent = result.disclaimer + ' Belum termasuk pajak, kerusakan/produk tersisa, upah pemilik, atau biaya yang tidak dimasukkan.';
@@ -3826,6 +3971,7 @@
         renderSafeMarkdown(agentNote, agentData.explanation || (agentData.mode === 'gemini' ? 'Penjelasan dari agen AI.' : 'Mode lokal; Gemini belum dikonfigurasi.'));
         results.appendChild(agentNote);
         results.hidden = false;
+        window.pendingMvpSimulation.calculationResult = result;
         saveCurrentProject(window.pendingMvpSimulation);
         document.getElementById('openPixelSimulationBtn').hidden = false;
         button.textContent = 'Asumsi disetujui';
@@ -3848,16 +3994,81 @@
       if (!window.pendingMvpSimulation) return;
       const d = window.pendingMvpSimulation;
       state.bizName = d.businessName || 'Usaha baru';
-      state.initialCapital = d.availableCapital;
+      state.businessType = d.businessType || state.businessType;
+      state.initialCapital = Math.max(0, d.availableCapital - d.startupCost);
       document.getElementById('simBizHeading').textContent = state.bizName;
+      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : (state.businessType === 'ruko' ? 'Model: Ruko / toko' : 'Model: Rumahan / online');
+      set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
       document.getElementById('ctrlPrice').value = d.pricePerUnit;
       document.getElementById('ctrlStock').value = d.capacityPerDay;
       document.getElementById('ctrlDailyCap').value = Math.round(d.fixedMonthly / Math.max(1, d.operatingDays));
+      window.currentAgentPixelDay = null;
+      window.pendingMvpSimulation = { ...d, pixelSimulation: d.pixelSimulation || {} };
+      window.currentAgentPixelDay = makePixelTargetDay(readPixelGameSettings());
+      resetSimulation(false);
       go('sim');
     }
 
+    function finishPixelSimulation() {
+      stopSimulationLoop();
+      const base = window.pendingMvpSimulation || loadSavedProjects().find(item => item.id === activeProjectId)?.data;
+      if (base) saveCurrentProject({ ...base, pixelSimulation: { ...(base.pixelSimulation || {}), status: 'paused', settings: readPixelGameSettings(), hourlySales: window.currentAgentPixelDay?.hourlySales || base.pixelSimulation?.hourlySales || null, resumeState: { simDay: state.simDay, simHour: state.simHour, cash: state.cash, revToday: state.revToday, buyersToday: state.buyersToday, stockLeft: state.stockLeft, simEndedDay: state.simEndedDay } } });
+      setWorkspaceMode('chat');
+      go('ws-biz');
+      document.getElementById('continuePixelModeBtn').hidden = !base;
+    }
+
+    function continuePixelSimulation() {
+      const project = loadSavedProjects().find(item => item.id === (activeChatProjectId || activeProjectId));
+      if (!project?.data?.pixelSimulation) return;
+      const d = project.data;
+      activeChatProjectId = project.id; activeProjectId = project.id;
+      window.pendingMvpSimulation = d;
+      state.bizName = d.businessName || 'Usaha simulasi';
+      state.initialCapital = Math.max(0, (d.availableCapital || 0) - (d.startupCost || 0));
+      state.businessType = d.businessType || 'rumahan';
+      document.getElementById('simBizHeading').textContent = state.bizName;
+      document.getElementById('simBusinessTypeLabel').textContent = state.businessType === 'gerobak' ? 'Model: Gerobak' : (state.businessType === 'ruko' ? 'Model: Ruko / toko' : 'Model: Rumahan / online');
+      set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
+      if (d.pixelSimulation.settings) applyPixelGameSettings(d.pixelSimulation.settings);
+      window.currentAgentPixelDay = d.pixelSimulation.hourlySales ? { hourlySales: d.pixelSimulation.hourlySales } : null;
+      const saved = d.pixelSimulation.resumeState || {};
+      state.simDay = saved.simDay || d.pixelSimulation.lastDay || 1;
+      state.simHour = saved.simHour ?? (Number(document.getElementById('ctrlOpen').value) || 8);
+      state.cash = saved.cash ?? state.initialCapital;
+      state.revToday = saved.revToday || 0;
+      state.buyersToday = saved.buyersToday || 0;
+      state.stockLeft = saved.stockLeft ?? Number(document.getElementById('ctrlStock').value);
+      state.simEndedDay = Boolean(saved.simEndedDay);
+      const log = document.getElementById('simLog');
+      log.replaceChildren();
+      (d.pixelSimulation.dailyHistory || []).forEach(day => { const entry = document.createElement('div'); entry.textContent = `Hari ${day.day}: ${day.unitsSold} unit, omzet ${formatMvpMoney(day.revenue)}, hasil bersih ${formatMvpMoney(day.net)}.`; log.prepend(entry); });
+      if (!log.children.length) log.textContent = 'Simulasi dilanjutkan dari data tersimpan.';
+      updateSimHUD();
+      go('sim');
+      if (state.simEndedDay) document.getElementById('eodBanner').classList.add('visible');
+    }
+
     function readPixelGameSettings() {
-      return { openingHour: Number(document.getElementById('ctrlOpen').value), closingHour: Number(document.getElementById('ctrlClose').value), stock: Number(document.getElementById('ctrlStock').value), pricePerUnit: Number(document.getElementById('ctrlPrice').value), dailyCost: Number(document.getElementById('ctrlDailyCap').value) };
+      const input = window.pendingMvpSimulation || {};
+      const sales = input.unitsPerDay || {};
+      const targetUnitsPerDay = sales.base ?? input.calculationResult?.idealUnitsPerDay ?? input.calculationResult?.breakEvenUnitsPerDay ?? null;
+      return { openingHour: Number(document.getElementById('ctrlOpen').value), closingHour: Number(document.getElementById('ctrlClose').value), stock: Number(document.getElementById('ctrlStock').value), pricePerUnit: Number(document.getElementById('ctrlPrice').value), variableCostPerUnit: Number(input.variableCostPerUnit || 0), dailyCost: Number(document.getElementById('ctrlDailyCap').value), targetUnitsPerDay };
+    }
+
+    function makePixelTargetDay(settings) {
+      if (settings.targetUnitsPerDay == null) return null;
+      const hours = Math.max(1, settings.closingHour - settings.openingHour);
+      const weights = Array.from({ length: hours }, (_, index) => { const hour = settings.openingHour + index + 1; return ((hour >= 9 && hour <= 11) || (hour >= 15 && hour <= 19)) ? 2 : 1; });
+      const weightTotal = weights.reduce((sum, value) => sum + value, 0);
+      const target = Math.min(settings.stock, settings.targetUnitsPerDay);
+      let remaining = target;
+      const hourlySales = weights.map((weight, index) => {
+        const units = index === hours - 1 ? remaining : Math.floor(target * weight / weightTotal);
+        remaining -= units;
+        return { hour: settings.openingHour + index + 1, units };
+      });
+      return { hourlySales, disclaimer: 'Penjualan harian mengikuti skenario input pengguna atau target perencanaan.' };
     }
 
     function applyPixelGameSettings(settings) {
@@ -3946,7 +4157,7 @@
         panel.replaceChildren();
         renderPixelAgentSteps(panel, 'simulate', ['goal', 'plan', 'approval']);
         const note = document.createElement('div'); renderSafeMarkdown(note, data.explanation || 'Skenario siap. Simulasi berjalan per jam.'); panel.appendChild(note);
-        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub'; disclaimer.textContent = data.day.disclaimer || 'Skenario game demo, bukan prediksi pasar.'; panel.appendChild(disclaimer);
+        const disclaimer = document.createElement('p'); disclaimer.className = 'preview-sub'; disclaimer.textContent = 'Game ini memberi gambaran singkat berdasarkan data usaha dan asumsi yang kamu masukkan. Kejadian dalam game belum tentu terjadi di lapangan; hasil bukan prediksi pasar atau jaminan keuntungan.'; panel.appendChild(disclaimer);
         startSimulationLoop();
       } catch (error) {
         panel.replaceChildren(); renderPixelAgentSteps(panel, null, ['goal', 'plan', 'approval'], 'simulate');
@@ -4026,7 +4237,7 @@
       const openHr = Math.max(0, Math.min(22, Number(document.getElementById('ctrlOpen').value) || 8));
       const closeHr = Math.max(openHr + 1, Math.min(23, Number(document.getElementById('ctrlClose').value) || 21));
       const price = Math.max(1000, Number(document.getElementById('ctrlPrice').value) || state.price);
-      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 520000);
+      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 0);
 
       state.simHour += 1;
 
@@ -4039,20 +4250,22 @@
         state.stockLeft -= served;
         const earned = served * price;
         state.revToday += earned;
-        state.cash += earned;
+        const variableCost = Number(window.pendingMvpSimulation?.variableCostPerUnit) || 0;
+        state.cash += earned - variableCost * served;
       }
 
       if (state.simHour > closeHr) {
         // End of day: deduct daily operating capital, pause, and show Continue button
         state.cash -= dailyCap;
-        const netToday = state.revToday - dailyCap;
+        const variableCost = Number(window.pendingMvpSimulation?.variableCostPerUnit) || 0;
+        const netToday = state.revToday - variableCost * state.buyersToday - dailyCap;
         state.simEndedDay = true;
         stopSimulationLoop();
 
         const log = document.getElementById('simLog');
         const entry = document.createElement('div');
         const sign = netToday >= 0 ? '+' : '';
-        entry.textContent = `Hari ${state.simDay} tutup: ${state.buyersToday} pembeli, omzet Rp ${state.revToday.toLocaleString('id-ID')}, laba ${sign}Rp ${netToday.toLocaleString('id-ID')}.`;
+        entry.textContent = `Hari ${state.simDay} tutup: ${state.buyersToday} pembeli, omzet Rp ${state.revToday.toLocaleString('id-ID')}, biaya variabel Rp ${(variableCost * state.buyersToday).toLocaleString('id-ID')}, biaya tetap harian Rp ${dailyCap.toLocaleString('id-ID')}, hasil bersih skenario ${sign}Rp ${netToday.toLocaleString('id-ID')}.`;
         log.prepend(entry);
 
         document.getElementById('eodTitle').textContent = `Ringkasan Hari ke-${state.simDay} Selesai`;
@@ -4080,9 +4293,9 @@
     }
 
     function continueNextDay() {
-      window.currentAgentPixelDay = null;
       const openHr = Math.max(0, Math.min(22, Number(document.getElementById('ctrlOpen').value) || 8));
       const stock = Math.max(1, Number(document.getElementById('ctrlStock').value) || 65);
+      window.currentAgentPixelDay = makePixelTargetDay(readPixelGameSettings());
 
       state.simDay += 1;
       state.simHour = openHr;
@@ -4103,9 +4316,11 @@
     function skipSim(days) {
       const stock = Math.max(1, Number(document.getElementById('ctrlStock').value) || 65);
       const price = Math.max(1000, Number(document.getElementById('ctrlPrice').value) || state.price);
-      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 520000);
-      const avgSold = Math.round(stock * 0.8);
-      const dailyProfit = (avgSold * price) - dailyCap;
+      const dailyCap = Math.max(0, Number(document.getElementById('ctrlDailyCap').value) || 0);
+      const sales = window.pendingMvpSimulation?.unitsPerDay || {};
+      const avgSold = Math.min(stock, sales.base ?? window.pendingMvpSimulation?.calculationResult?.idealUnitsPerDay ?? Math.round(stock * 0.8));
+      const variableCost = Number(window.pendingMvpSimulation?.variableCostPerUnit) || 0;
+      const dailyProfit = (avgSold * (price - variableCost)) - dailyCap;
 
       state.simDay += days;
       state.cash += dailyProfit * days;
@@ -4173,7 +4388,11 @@
       body.appendChild(a);
       body.scrollTop = body.scrollHeight;
 
-      a.textContent = await getAIReply('sim', q);
+      const chatUser = appendMsg('bizChatStream', q, 'user');
+      const reply = await getAIReply('sim', q);
+      a.textContent = reply;
+      const chatReply = appendMsg('bizChatStream', reply, 'ai');
+      saveChatProject(state.hasBusinessIdea ? 'biz' : 'idea');
       body.scrollTop = body.scrollHeight;
     }
 
