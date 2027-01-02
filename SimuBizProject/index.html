@@ -1263,8 +1263,13 @@
     }
 
     .ghost-input {
-      padding-right: 112px;
+      padding-right: 14px;
+      min-width: 0;
     }
+
+    .form-grid .field-group { min-width: 0; }
+    .form-grid input[type="number"].ghost-input { padding-right: 14px; font-variant-numeric: tabular-nums; }
+    .game-disclaimer { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-surface); line-height: 1.55; }
 
     .ghost-input:focus, .ctrl-input:focus {
       outline: none;
@@ -1959,17 +1964,6 @@
           <p class="stage-sub" id="categoryPrompt">Pilih bidang untuk mulai berdiskusi dengan AI. Angka biaya akan dibahas dari asumsi yang kamu punya.</p>
         </div>
 
-        <div id="businessTypeSelector" style="margin-bottom: 22px">
-          <span class="field-label">Bentuk tempat usaha</span>
-          <div class="biz-type-switch">
-            <button type="button" class="biz-type-btn active" data-business-type="gerobak" onclick="selectBusinessType('gerobak')">
-              <strong>Gerobak</strong><span>Usaha kecil di pinggir jalan</span>
-            </button>
-            <button type="button" class="biz-type-btn" data-business-type="ruko" onclick="selectBusinessType('ruko')">
-              <strong>Ruko / Toko</strong><span>Tempat usaha dengan ruang toko</span>
-            </button>
-          </div>
-        </div>
         <div class="category-grid">
           <button class="cat-card" onmouseenter="previewCategory('Kuliner & Minuman')" onfocus="previewCategory('Kuliner & Minuman')" onclick="selectCategory('Kuliner & Minuman')">
             <div class="choice-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></div>
@@ -2209,7 +2203,7 @@
           <div class="form-grid">
             <div class="field-group full"><label class="field-label" for="fBizName">Nama/ide usaha</label><input class="ghost-input" id="fBizName" maxlength="80" placeholder="Contoh: jasa jahit rumahan" /></div>
             <div class="field-group full"><label class="field-label" for="fBusinessDescription">Deskripsi rencana usaha (opsional)</label><textarea class="ghost-input" id="fBusinessDescription" rows="3" maxlength="1200" placeholder="Ceritakan produk, pelanggan, cara jual, atau asumsi lain yang perlu dipertimbangkan."></textarea><p class="form-help">Deskripsi ini menjadi konteks untuk penjelasan hasil. Perhitungan tetap memakai angka di bawah.</p></div>
-            <div class="field-group full"><label class="field-label" for="fBusinessType">Model tempat usaha</label><select class="ghost-input" id="fBusinessType"></select></div>
+            <div class="field-group full"><label class="field-label" for="fBusinessType">Bentuk usaha untuk simulasi</label><select class="ghost-input" id="fBusinessType"></select></div>
             <div class="field-group"><label class="field-label" for="fCapital">Modal tersedia (Rp)</label><input class="ghost-input mono" id="fCapital" type="number" min="0" /></div>
             <div class="field-group"><label class="field-label" for="fStartupCost">Biaya awal (Rp)</label><input class="ghost-input mono" id="fStartupCost" type="number" min="0" /></div>
             <div class="field-group"><label class="field-label" for="fPrice">Harga jual per unit (Rp)</label><input class="ghost-input mono" id="fPrice" type="number" min="1" /></div>
@@ -2339,6 +2333,8 @@
           <div class="agent-game-actions"><button class="btn-secondary" id="agentGamePlanBtn" type="button" onclick="requestPixelPlan()">Minta rencana agen</button></div>
           <div id="agentGamePlan" aria-live="polite" hidden></div>
         </section>
+
+        <p class="preview-sub game-disclaimer">Game simulasi ini hanya membantu memberi gambaran umum. Kejadian di dalam game belum tentu terjadi di lapangan. Hasilnya dihitung dari data dan asumsi yang kamu berikan, serta usulan AI jika digunakan; hasil bukan prediksi pasti.</p>
 
         <div>
           <label class="field-label" for="ctrlSpeed">Kecepatan Simulasi</label>
@@ -3082,35 +3078,21 @@
       });
     }
 
-    function selectBusinessType(type) {
-      state.businessType = state.selectedCategory === 'Kuliner & Minuman' && type === 'gerobak' ? 'gerobak' : (type === 'ruko' ? 'ruko' : 'rumahan');
-      document.querySelectorAll('[data-business-type]').forEach(button => {
-        const active = button.dataset.businessType === state.businessType;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-      const input = document.getElementById('fBusinessType');
-      if (input) input.value = state.businessType;
-      updateFormBlueprint();
-    }
-
     function applyBusinessTypeOptions() {
-      const selector = document.getElementById('businessTypeSelector');
-      const isFood = state.selectedCategory === 'Kuliner & Minuman';
-      if (selector) selector.hidden = !isFood;
+      const threeModels = ['Kuliner & Minuman', 'Agribisnis & Pangan', 'Fashion & Aksesoris'].includes(state.selectedCategory);
+      const models = threeModels
+        ? [['gerobak', 'Gerobak'], ['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan']]
+        : [['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan']];
       const select = document.getElementById('fBusinessType');
       if (select) {
         select.replaceChildren();
-        (isFood ? [['gerobak', 'Gerobak'], ['ruko', 'Ruko / toko']] : [['ruko', 'Ruko / toko'], ['rumahan', 'Rumahan / online']]).forEach(([value, label]) => {
+        models.forEach(([value, label]) => {
           const option = document.createElement('option'); option.value = value; option.textContent = label; select.appendChild(option);
         });
-        if (!isFood && state.businessType === 'gerobak') state.businessType = 'rumahan';
+        if (!models.some(([value]) => value === state.businessType)) state.businessType = models[0][0];
         select.value = state.businessType;
       }
-      document.querySelectorAll('[data-business-type]').forEach(button => {
-        const active = button.dataset.businessType === state.businessType;
-        button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
-      });
+      state.businessType = select?.value || state.businessType;
       set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
     }
 
@@ -3161,6 +3143,10 @@
       if (formContent && simulationPanel) simulationPanel.appendChild(formContent);
       formSection?.remove();
       applyBusinessTypeOptions();
+      document.getElementById('fBusinessType')?.addEventListener('change', event => {
+        state.businessType = event.currentTarget.value;
+        set3DAssetMode(state.businessType === 'gerobak' ? 'gerobak' : 'ruko');
+      });
       bindComposer(document.getElementById('ideaInput'));
       bindComposer(document.getElementById('bizInput'));
       initWorkspaceSnow('snowIdea');
@@ -3383,7 +3369,7 @@
       state.selectedBusinessIdea = '';
       state.bizName = '';
       state.selectedCategory = 'Kuliner & Minuman';
-      state.businessType = 'gerobak';
+      state.businessType = 'rumahan';
       activeProjectId = null;
       activeChatProjectId = null;
       window.pendingMvpSimulation = null;
