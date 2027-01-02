@@ -1923,9 +1923,11 @@
         <div class="preview-head" id="catPrevTitle">Kuliner &amp; Minuman</div>
         <p class="preview-sub" id="catPrevSub">Perputaran kas harian cepat dengan permintaan stabil di area kampus dan perkantoran.</p>
         <div class="preview-list">
-          <div class="preview-row"><span>Estimasi Modal Awal</span><strong class="mono" id="catPrevModal">Rp 3,5 jt - 6 jt</strong></div>
-          <div class="preview-row"><span>Rata-rata Margin Kotor</span><strong class="mono" id="catPrevMargin">42% - 55%</strong></div>
-          <div class="preview-row"><span>Contoh Konsep</span><strong id="catPrevExample">Booth Kopi &amp; Toast</strong></div>
+        <div class="preview-row"><span>Rujukan klasifikasi</span><strong class="mono" id="catPrevModal">KBLI 2025</strong></div>
+        <div class="preview-row"><span>Konteks IMK industri</span><strong class="mono" id="catPrevMargin">BPS 2024</strong></div>
+        <div class="preview-row"><span>Contoh pola katalog</span><strong id="catPrevExample">Camilan pre-order · Minuman siap saji · Makanan rumahan</strong></div>
+        <p class="preview-sub" style="margin-top:14px">BPS IMK mencakup industri pengolahan. Sumber membantu klasifikasi dan konteks; harga, modal, margin, serta permintaan tetap perlu diverifikasi sesuai lokasi.</p>
+        <p class="preview-sub"><a href="https://www.bps.go.id/id/publication/2025/12/24/a9b2f130776c7bea36008556/indonesia-standard-industrial-classification-2025-.html" target="_blank" rel="noopener">KBLI 2025 BPS</a> · <a href="https://www.bps.go.id/id/publication/2025/09/16/a83f105e49377d0a7434e62a/profil-industri-mikro-dan-kecil-2024.html" target="_blank" rel="noopener">Profil IMK 2024 BPS</a></p>
         </div>
       </aside>
     </div>
@@ -3220,12 +3222,12 @@
     }
 
     const CAT_INFO = {
-      'Kuliner & Minuman': { sub: 'Perputaran kas harian cepat dengan permintaan stabil di area kampus dan perkantoran.', modal: 'Rp 3,5 jt - 6 jt', margin: '42% - 55%', ex: 'Booth Kopi & Toast' },
-      'Fashion & Aksesoris': { sub: 'Margin per produk tinggi dengan fleksibilitas penjualan offline maupun pre-order online.', modal: 'Rp 4 jt - 8 jt', margin: '45% - 60%', ex: 'Tote Bag & Apparel Lokal' },
-      'Jasa & Kreatif': { sub: 'Modal alat awal relatif ringan karena nilai jual utama berasal dari keahlian dan layanan.', modal: 'Rp 1,5 jt - 4 jt', margin: '58% - 75%', ex: 'Desain & Cetak UMKM' },
-      'Toko Kelontong & Retail': { sub: 'Kebutuhan harian berulang dengan risiko tren rendah di lingkungan permukiman atau kos.', modal: 'Rp 5 jt - 12 jt', margin: '18% - 28%', ex: 'Mini Mart & Sembako' },
-      'Agribisnis & Pangan': { sub: 'Pasokan langsung dari petani atau produsen lokal dengan peluang langganan mingguan.', modal: 'Rp 3 jt - 7 jt', margin: '35% - 48%', ex: 'Paket Sayur & Hidroponik' },
-      'Produk Digital & Online': { sub: 'Skalabilitas tinggi tanpa biaya sewa toko fisik, fokus pada akuisisi pelanggan digital.', modal: 'Rp 1 jt - 3 jt', margin: '65% - 85%', ex: 'Template & Kelas Mikro' }
+      'Kuliner & Minuman': { sub: 'Pilih pola produksi atau penjualan makanan dan minuman. Angka usaha akan mengikuti asumsi yang kamu isi.', ex: 'Camilan pre-order · Minuman siap saji · Makanan rumahan' },
+      'Fashion & Aksesoris': { sub: 'Pilih pola jasa pakaian, produk buatan tangan, atau penjualan kembali.', ex: 'Jahit dan permak · Aksesori buatan tangan · Kurasi pakaian preloved' },
+      'Jasa & Kreatif': { sub: 'Pilih layanan berdasarkan keterampilan, peralatan, dan waktu yang kamu punya.', ex: 'Desain konten · Reparasi ringan · Foto produk' },
+      'Toko Kelontong & Retail': { sub: 'Pilih cara menjual barang: stok sendiri, isi ulang, atau kerja sama titip jual.', ex: 'Kebutuhan harian · Produk isi ulang · Titip jual lokal' },
+      'Agribisnis & Pangan': { sub: 'Pilih pola budidaya, pengemasan pasokan, atau pengolahan pangan.', ex: 'Pembibitan · Paket sayur lokal · Olahan pangan kering' },
+      'Produk Digital & Online': { sub: 'Pilih produk atau layanan digital dan cek kebutuhan perangkat serta salurannya.', ex: 'Templat digital · Kelas daring · Jasa admin toko' }
     };
 
     function previewCategory(cat) {
@@ -3233,8 +3235,6 @@
       if (!d) return;
       document.getElementById('catPrevTitle').textContent = cat;
       document.getElementById('catPrevSub').textContent = d.sub;
-      document.getElementById('catPrevModal').textContent = d.modal;
-      document.getElementById('catPrevMargin').textContent = d.margin;
       document.getElementById('catPrevExample').textContent = d.ex;
     }
 
@@ -3247,6 +3247,8 @@
       welcome.className = 'msg ai';
       welcome.textContent = `Kita mulai eksplorasi ide di bidang ${cat}. Ceritakan modal, minat, waktu, dan sumber daya yang kamu punya supaya rekomendasinya lebih sesuai.`;
       stream.appendChild(welcome);
+      activeChatProjectId = `chat-${Date.now()}`;
+      saveChatProject('idea');
       go('ws-idea');
     }
 
@@ -3258,6 +3260,8 @@
       welcome.className = 'msg ai';
       welcome.textContent = 'Kita mulai dari rencana baru. Ceritakan ide usaha, modal, lokasi, dan data yang sudah kamu punya. Aku akan bantu merapikan asumsi sebelum simulasi.';
       stream.appendChild(welcome);
+      activeChatProjectId = `chat-${Date.now()}`;
+      saveChatProject('biz');
       document.getElementById('wsBizTitle').textContent = 'Konsultasi Rencana Usaha';
       go('ws-biz');
     }
@@ -3484,6 +3488,7 @@
       const pending = appendMsg(streamId, 'Menghitung analisis...', 'ai');
       const reply = await getAIReply(mode, promptText);
       renderSafeMarkdown(pending, reply);
+      saveChatProject(mode);
     }
 
     function sendInputChat(mode) {
@@ -3502,6 +3507,7 @@
       const interests = document.getElementById('fInterests').value.split(',').map(x => x.trim()).filter(Boolean);
       const resources = document.getElementById('fResources').value.split(',').map(x => x.trim()).filter(Boolean);
       const payload = {
+        category: state.selectedCategory,
         budget: Number(document.getElementById('fCapital').value),
         interests,
         resources,
@@ -3509,7 +3515,7 @@
       };
       const status = document.createElement('p');
       status.className = 'preview-sub';
-      status.textContent = 'Mencocokkan profil dengan katalog awal...';
+      status.textContent = 'Mencocokkan profil dengan tiga pola di kategori terpilih...';
       target.appendChild(status);
       fetch('/api/agent', {
         method: 'POST',
@@ -3534,13 +3540,22 @@
           const details = document.createElement('div');
           const name = document.createElement('strong');
           name.textContent = pattern.name;
+          const category = document.createElement('p');
+          category.className = 'preview-sub';
+          category.textContent = pattern.category;
           const reason = document.createElement('p');
           reason.className = 'preview-sub';
           reason.textContent = pattern.matchReasons.length ? pattern.matchReasons.join(' · ') : 'Belum ada tag minat/peralatan yang cocok; pertimbangkan pola ini secara manual.';
           const resources = document.createElement('p');
           resources.className = 'preview-sub';
           resources.textContent = pattern.resourcesToCheck.length ? 'Perlu dicek: ' + pattern.resourcesToCheck.join(', ') : 'Sumber daya dasar teridentifikasi dari input.';
-          details.append(name, reason, resources);
+          const costs = document.createElement('p');
+          costs.className = 'preview-sub';
+          costs.textContent = 'Komponen biaya untuk diteliti: ' + pattern.costCategories.join(', ');
+          const validation = document.createElement('p');
+          validation.className = 'preview-sub';
+          validation.textContent = 'Cek sebelum simulasi: ' + pattern.validate.join(', ');
+          details.append(category, name, reason, resources, costs, validation);
           const choose = document.createElement('button');
           choose.type = 'button';
           choose.className = 'btn-secondary';
@@ -3597,6 +3612,7 @@
 
     const PROJECT_STORAGE_KEY = 'simubiz-projects-v1';
     let activeProjectId = null;
+    let activeChatProjectId = null;
 
     function loadSavedProjects() {
       try { return JSON.parse(localStorage.getItem(PROJECT_STORAGE_KEY) || '[]'); }
@@ -3624,6 +3640,26 @@
           list.appendChild(button);
         });
       });
+    }
+
+    function saveChatProject(mode) {
+      const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
+      const stream = document.getElementById(streamId);
+      if (!stream) return;
+      const id = activeChatProjectId || `chat-${Date.now()}`;
+      const existing = loadSavedProjects();
+      const prior = existing.find(item => item.id === id);
+      const conversation = Array.from(stream.querySelectorAll('.msg')).map(node => ({
+        role: node.classList.contains('user') ? 'user' : 'ai',
+        text: node.textContent.trim()
+      })).filter(item => item.text);
+      const title = mode === 'idea' ? `Eksplorasi: ${state.selectedCategory}` : (state.bizName || 'Rencana usaha baru');
+      const project = { id, kind: 'idea', data: { mode, businessName: title, category: state.selectedCategory, conversation }, updatedAt: new Date().toISOString() };
+      const index = existing.findIndex(item => item.id === id);
+      if (index >= 0) existing[index] = project; else existing.unshift(project);
+      localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
+      activeChatProjectId = id;
+      renderSavedProjects();
     }
 
     function saveCurrentProject(data) {
@@ -3658,6 +3694,24 @@
     function openSavedProject(id) {
       const project = loadSavedProjects().find(item => item.id === id);
       if (!project) return;
+      if (project.kind === 'idea') {
+        activeChatProjectId = project.id;
+        const mode = project.data.mode || 'idea';
+        const streamId = mode === 'idea' ? 'ideaChatStream' : 'bizChatStream';
+        const stream = document.getElementById(streamId);
+        stream.replaceChildren();
+        (project.data.conversation || []).forEach(message => appendMsg(streamId, message.text, message.role));
+        if (mode === 'idea') {
+          state.selectedCategory = project.data.category || state.selectedCategory;
+          document.getElementById('ideaContextLabel').textContent = 'Kategori dipilih: ' + state.selectedCategory;
+          go('ws-idea');
+        } else {
+          state.bizName = project.data.businessName || '';
+          document.getElementById('wsBizTitle').textContent = 'Konsultasi Rencana Usaha';
+          go('ws-biz');
+        }
+        return;
+      }
       activeProjectId = project.id;
       const d = project.data;
       const map = { fBizName:'businessName', fCapital:'availableCapital', fStartupCost:'startupCost', fPrice:'pricePerUnit', fUnitCost:'variableCostPerUnit', fFixedMonthly:'fixedMonthly', fDaysOpen:'operatingDays', fCapacity:'capacityPerDay', fScenarioLow:null, fScenarioBase:null, fScenarioHigh:null };

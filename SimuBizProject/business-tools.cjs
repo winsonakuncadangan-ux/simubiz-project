@@ -1,7 +1,43 @@
+// These are business-pattern prompts, not market forecasts. National references
+// help classify activities and describe IMK context; they do not supply local
+// prices, margins, demand, or startup-cost estimates.
+const catalogSources = [
+  {
+    name: 'KBLI 2025 — BPS',
+    url: 'https://www.bps.go.id/id/publication/2025/12/24/a9b2f130776c7bea36008556/indonesia-standard-industrial-classification-2025-.html',
+    role: 'Rujukan klasifikasi aktivitas ekonomi; cocokkan aktivitas spesifik sebelum memilih kode.',
+  },
+  {
+    name: 'Profil Industri Mikro dan Kecil 2024 — BPS',
+    url: 'https://www.bps.go.id/id/publication/2025/09/16/a83f105e49377d0a7434e62a/profil-industri-mikro-dan-kecil-2024.html',
+    role: 'Konteks nasional untuk IMK industri pengolahan; bukan patokan harga, margin, atau permintaan tiap pola.',
+  },
+];
+
 const patterns = [
-  { id: 'snack-preorder', name: 'Camilan rumahan pre-order', tags: ['memasak', 'produksi', 'pre-order'], resources: ['alat masak dasar', 'akses dapur'], costs: ['bahan per porsi', 'kemasan per porsi', 'gas/listrik'], capacityUnit: 'porsi' },
-  { id: 'drink-preorder', name: 'Minuman rumahan pre-order', tags: ['minuman', 'produksi', 'pre-order'], resources: ['alat minum dasar', 'akses tempat persiapan'], costs: ['bahan per gelas', 'kemasan per gelas', 'es dan listrik'], capacityUnit: 'gelas' },
-  { id: 'reseller-durable', name: 'Reseller produk tahan lama', tags: ['jualan', 'reseller', 'online'], resources: ['pemasok', 'saluran penjualan'], costs: ['harga beli per unit', 'kemasan', 'biaya platform/pengiriman'], capacityUnit: 'unit' },
+  { id: 'food-snack-preorder', category: 'Kuliner & Minuman', name: 'Camilan rumahan pre-order', tags: ['memasak', 'camilan', 'kue', 'produksi', 'pre-order'], resources: ['alat masak dasar', 'akses dapur', 'oven'], costs: ['bahan per porsi', 'kemasan per porsi', 'gas/listrik', 'ongkir'], capacityUnit: 'porsi', validate: ['harga bahan di pemasok', 'daya produksi dan umur simpan', 'cara menerima pesanan'] },
+  { id: 'food-drink-cart', category: 'Kuliner & Minuman', name: 'Minuman siap saji skala kecil', tags: ['minuman', 'kopi', 'teh', 'jualan', 'gerobak'], resources: ['alat minum dasar', 'akses air bersih', 'tempat berjualan'], costs: ['bahan per gelas', 'kemasan per gelas', 'es dan listrik', 'sewa/lokasi'], capacityUnit: 'gelas', validate: ['harga bahan dan es', 'kebutuhan air dan penyimpanan', 'izin lokasi dan jam operasional'] },
+  { id: 'food-meal-preorder', category: 'Kuliner & Minuman', name: 'Makanan rumahan pre-order', tags: ['memasak', 'makanan', 'bekal', 'katering', 'pre-order'], resources: ['alat masak', 'akses dapur', 'wadah makanan'], costs: ['bahan per porsi', 'kemasan', 'gas/listrik', 'pengantaran'], capacityUnit: 'porsi', validate: ['harga bahan', 'keamanan dan penyimpanan makanan', 'jadwal produksi dan antar'] },
+
+  { id: 'fashion-sewing', category: 'Fashion & Aksesoris', name: 'Jahit dan permak pakaian', tags: ['menjahit', 'permak', 'fashion', 'kerajinan', 'jasa'], resources: ['mesin jahit', 'alat jahit', 'ruang kerja'], costs: ['benang dan bahan', 'perawatan alat', 'kemasan', 'antar-jemput'], capacityUnit: 'pesanan', validate: ['jenis layanan yang dikuasai', 'waktu pengerjaan', 'harga bahan dan tarif lokal'] },
+  { id: 'fashion-accessories', category: 'Fashion & Aksesoris', name: 'Aksesori buatan tangan', tags: ['aksesori', 'kerajinan', 'fashion', 'manik', 'produksi'], resources: ['alat kerajinan', 'bahan awal', 'saluran penjualan'], costs: ['bahan per produk', 'alat habis pakai', 'kemasan', 'biaya platform'], capacityUnit: 'produk', validate: ['pemasok bahan', 'waktu produksi', 'uji minat calon pembeli'] },
+  { id: 'fashion-resale', category: 'Fashion & Aksesoris', name: 'Kurasi pakaian preloved', tags: ['fashion', 'pakaian', 'reseller', 'online', 'kurasi'], resources: ['akses pemasok', 'kamera/ponsel', 'saluran penjualan'], costs: ['harga beli per item', 'pembersihan', 'kemasan', 'biaya platform/pengiriman'], capacityUnit: 'item', validate: ['kondisi dan asal barang', 'kebijakan retur', 'biaya pengiriman dan platform'] },
+
+  { id: 'creative-design', category: 'Jasa & Kreatif', name: 'Jasa desain konten sederhana', tags: ['desain', 'kreatif', 'konten', 'digital', 'jasa'], resources: ['ponsel/komputer', 'perangkat lunak', 'portofolio'], costs: ['internet', 'perangkat lunak', 'perawatan perangkat', 'waktu kerja'], capacityUnit: 'proyek', validate: ['contoh portofolio', 'ruang lingkup revisi', 'tarif dan waktu kerja'] },
+  { id: 'creative-repair', category: 'Jasa & Kreatif', name: 'Servis atau reparasi ringan', tags: ['servis', 'reparasi', 'memperbaiki', 'teknik', 'jasa'], resources: ['peralatan servis', 'keahlian teknis', 'ruang kerja'], costs: ['suku cadang', 'alat habis pakai', 'transportasi', 'garansi perbaikan'], capacityUnit: 'pekerjaan', validate: ['batas jenis servis', 'ketersediaan suku cadang', 'risiko kerusakan dan garansi'] },
+  { id: 'creative-photo', category: 'Jasa & Kreatif', name: 'Jasa foto produk UMKM', tags: ['fotografi', 'foto', 'konten', 'kreatif', 'jasa'], resources: ['ponsel/kamera', 'pencahayaan', 'latar foto'], costs: ['transportasi', 'internet/penyimpanan', 'perawatan alat', 'waktu edit'], capacityUnit: 'sesi', validate: ['contoh hasil', 'kebutuhan alat yang sudah tersedia', 'jumlah foto dan revisi per paket'] },
+
+  { id: 'retail-daily', category: 'Toko Kelontong & Retail', name: 'Warung kebutuhan harian skala kecil', tags: ['warung', 'retail', 'sembako', 'jualan', 'toko'], resources: ['ruang jual', 'rak', 'pemasok'], costs: ['stok awal per barang', 'sewa', 'listrik', 'susut/kedaluwarsa'], capacityUnit: 'transaksi', validate: ['daftar barang yang dibutuhkan sekitar', 'harga grosir dan minimum order', 'pencatatan stok dan barang kedaluwarsa'] },
+  { id: 'retail-refill', category: 'Toko Kelontong & Retail', name: 'Penjualan produk isi ulang', tags: ['retail', 'isi ulang', 'kebutuhan rumah', 'jualan'], resources: ['wadah penyimpanan sesuai produk', 'pemasok', 'ruang jual'], costs: ['stok dan kemasan', 'alat takar', 'sewa/lokasi', 'pengelolaan sisa'], capacityUnit: 'transaksi', validate: ['jenis produk dan aturan penyimpanannya', 'pemasok resmi', 'kebutuhan alat serta kebersihan'] },
+  { id: 'retail-consignment', category: 'Toko Kelontong & Retail', name: 'Titip jual produk lokal', tags: ['retail', 'konsinyasi', 'produk lokal', 'jualan'], resources: ['ruang pajang', 'mitra produsen', 'pencatatan stok'], costs: ['komisi/selisih harga', 'display', 'kemasan', 'barang rusak/retur'], capacityUnit: 'produk', validate: ['kesepakatan komisi dan pembayaran', 'tanggung jawab barang rusak', 'pencatatan stok dengan mitra'] },
+
+  { id: 'agri-seedling', category: 'Agribisnis & Pangan', name: 'Pembibitan tanaman skala rumah', tags: ['tanaman', 'bibit', 'berkebun', 'agribisnis', 'pangan'], resources: ['ruang tanam', 'air', 'alat kebun dasar'], costs: ['benih/media tanam', 'wadah', 'air', 'pengendalian hama'], capacityUnit: 'bibit', validate: ['kecocokan tanaman dengan iklim dan ruang', 'waktu tumbuh', 'calon pembeli sebelum menambah produksi'] },
+  { id: 'agri-produce-pack', category: 'Agribisnis & Pangan', name: 'Paket sayur dari pemasok lokal', tags: ['sayur', 'pangan', 'petani', 'paket', 'reseller'], resources: ['pemasok/petani', 'tempat sortir', 'kemasan'], costs: ['harga beli sayur', 'kemasan', 'transportasi', 'susut produk'], capacityUnit: 'paket', validate: ['jadwal dan mutu pasokan', 'susut/produk tidak terjual', 'pemesanan pelanggan sebelum belanja'] },
+  { id: 'agri-processed', category: 'Agribisnis & Pangan', name: 'Olahan pangan kering skala kecil', tags: ['pangan', 'olahan', 'pengeringan', 'produksi', 'memasak'], resources: ['alat pengolahan', 'akses dapur', 'wadah penyimpanan'], costs: ['bahan baku', 'energi', 'kemasan', 'pengujian/izin yang berlaku'], capacityUnit: 'kemasan', validate: ['keamanan pangan dan ketentuan izin', 'umur simpan yang diuji', 'harga bahan dan kemasan'] },
+
+  { id: 'digital-template', category: 'Produk Digital & Online', name: 'Templat digital siap pakai', tags: ['digital', 'desain', 'template', 'online', 'produk'], resources: ['komputer/ponsel', 'perangkat lunak', 'saluran penjualan digital'], costs: ['perangkat lunak', 'internet', 'biaya platform/pembayaran', 'waktu produksi'], capacityUnit: 'produk', validate: ['kebutuhan calon pengguna', 'lisensi aset yang dipakai', 'format dukungan dan pembaruan'] },
+  { id: 'digital-tutoring', category: 'Produk Digital & Online', name: 'Kelas atau bimbingan daring kecil', tags: ['mengajar', 'kursus', 'kelas', 'digital', 'jasa'], resources: ['keahlian/topik', 'ponsel/komputer', 'koneksi internet'], costs: ['internet', 'platform rapat', 'materi ajar', 'waktu persiapan'], capacityUnit: 'sesi', validate: ['kompetensi dan materi', 'jumlah peserta yang bisa dilayani', 'platform dan aturan privasi'] },
+  { id: 'digital-admin', category: 'Produk Digital & Online', name: 'Jasa admin katalog/toko daring', tags: ['admin', 'online', 'toko', 'digital', 'jasa'], resources: ['ponsel/komputer', 'internet', 'kemampuan administrasi'], costs: ['internet', 'perangkat lunak', 'waktu layanan', 'biaya komunikasi'], capacityUnit: 'klien', validate: ['batas pekerjaan dan jam layanan', 'akses akun yang aman', 'kesepakatan data dan biaya'] },
 ];
 
 function numberField(value, name, { min = 0, max = Number.MAX_SAFE_INTEGER, integer = false } = {}) {
@@ -17,18 +53,23 @@ function matchBusinessPatterns(profile = {}) {
   const interests = Array.isArray(profile.interests) ? profile.interests.map(x => String(x).toLowerCase()) : [];
   const resources = Array.isArray(profile.resources) ? profile.resources.map(x => String(x).toLowerCase()) : [];
   const availableHours = numberField(profile.availableHours ?? 0, 'Waktu tersedia', { min: 0, max: 24 });
-  const ranked = patterns.map(pattern => {
+  const requestedCategory = String(profile.category || '').trim();
+  const catalog = requestedCategory ? patterns.filter(pattern => pattern.category === requestedCategory) : patterns;
+  const ranked = catalog.map(pattern => {
     const matchedTags = pattern.tags.filter(tag => interests.some(item => item.includes(tag) || tag.includes(item)));
     const matchedResources = pattern.resources.filter(item => resources.some(resource => resource.includes(item) || item.includes(resource)));
     const score = matchedTags.length * 2 + matchedResources.length;
     return {
       id: pattern.id,
+      category: pattern.category,
       name: pattern.name,
       score,
       matchReasons: [...matchedTags.map(tag => `Minat terkait ${tag}`), ...matchedResources.map(item => `Sumber daya cocok: ${item}`)],
       resourcesToCheck: pattern.resources.filter(item => !matchedResources.includes(item)),
-      costCategories: pattern.costs,
       capacityUnit: pattern.capacityUnit,
+      costCategories: pattern.costs,
+      validate: pattern.validate,
+      sources: catalogSources,
       note: budget > 0 ? 'Kecukupan modal belum dinilai karena kebutuhan modal tiap usaha harus diisi atau diverifikasi terlebih dahulu.' : 'Masukkan kisaran modal untuk membantu meninjau kecocokan.',
       availableHours,
     };
@@ -76,4 +117,4 @@ function calculateBusinessScenario(input = {}) {
   };
 }
 
-module.exports = { matchBusinessPatterns, calculateBusinessScenario };
+module.exports = { matchBusinessPatterns, calculateBusinessScenario, catalogSources };

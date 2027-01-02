@@ -1,6 +1,6 @@
 # SimuBiz MVP — tahap katalog, kalkulator, dan agen
 
-Tahap ini menyediakan katalog tiga pola usaha, endpoint lokal, tinjau/persetujuan asumsi, kalkulator deterministik, dan koneksi opsional ke Gemini API server-side. Tanpa API key, fitur pencocokan dan kalkulator tetap bekerja dalam mode lokal dan antarmuka memberi label bahwa Gemini belum dikonfigurasi.
+Tahap ini menyediakan katalog pola usaha awal (tiga pola untuk masing-masing enam kategori), endpoint lokal, tinjau/persetujuan asumsi, kalkulator deterministik, dan koneksi opsional ke Gemini API server-side. Katalog memakai KBLI 2025 untuk klasifikasi aktivitas dan Profil IMK BPS 2024 sebagai konteks terbatas industri pengolahan. Katalog tidak menetapkan harga, modal, margin, atau permintaan nasional. Tanpa API key, fitur pencocokan dan kalkulator tetap bekerja dalam mode lokal dan antarmuka memberi label bahwa Gemini belum dikonfigurasi.
 
 ## Menjalankan pratinjau lokal
 

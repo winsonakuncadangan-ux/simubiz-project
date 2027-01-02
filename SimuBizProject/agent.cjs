@@ -11,6 +11,7 @@ const matchDeclaration = {
       interests: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Minat/keterampilan pengguna.' },
       resources: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Peralatan/tempat/pemasok yang tersedia.' },
       availableHours: { type: 'NUMBER', description: 'Jam tersedia per hari.' },
+      category: { type: 'STRING', description: 'Kategori usaha pilihan pengguna, bila ada.' },
     },
     required: ['budget', 'interests', 'resources', 'availableHours'],
   },
@@ -123,10 +124,10 @@ async function handleAgent(body = {}, options = {}) {
     };
     const { toolResult, explanation } = await callGemini({
       apiKey, model,
-      system: 'Kamu adalah asisten eksplorasi ide UMKM. Wajib gunakan tool pencocokan. Jelaskan hanya alasan yang ada di matchReasons, sumber daya yang perlu dicek, dan note dari hasil tool. Skor tidak memakai modal atau waktu, jadi jangan menyebut keduanya sebagai alasan cocok. Jangan mengarang biaya, permintaan, atau keuntungan. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
+      system: 'Kamu adalah asisten eksplorasi ide UMKM. Wajib gunakan tool pencocokan. Jelaskan hanya alasan yang ada di matchReasons, sumber daya yang perlu dicek, dan note dari hasil tool. Skor tidak memakai modal atau waktu, jadi jangan menyebut keduanya sebagai alasan cocok. Jangan mengarang biaya, permintaan, atau keuntungan. Jelaskan bahwa biaya, harga, margin, dan permintaan perlu diverifikasi untuk lokasi pengguna. Jawab ringkas dalam bahasa Indonesia tanpa Markdown.',
       user: `Profil pengguna dalam JSON: ${JSON.stringify(profile)}. Gunakan tool untuk mencocokkan katalog.`,
       declaration: matchDeclaration,
-      execute: args => matchBusinessPatterns(args),
+      execute: args => matchBusinessPatterns({ ...args, category: args.category || profile.category }),
     });
     return { mode: 'gemini', patterns: toolResult, explanation };
   }
