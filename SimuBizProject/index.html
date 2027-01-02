@@ -3949,11 +3949,12 @@
     function setWorkspaceEmptyState(isEmpty) {
       const empty = document.getElementById('workspaceEmptyState');
       if (!empty) return;
+      const simulationMode = state.chatMode === 'simulation';
       empty.hidden = !isEmpty;
-      document.querySelector('#view-ws-biz .ws-scroll-area').hidden = isEmpty;
-      document.querySelector('#view-ws-biz .composer-wrap').hidden = isEmpty;
+      document.querySelector('#view-ws-biz .ws-scroll-area').hidden = isEmpty || simulationMode;
+      document.querySelector('#view-ws-biz .composer-wrap').hidden = isEmpty || simulationMode;
       document.querySelector('#view-ws-biz .workspace-mode-switch').hidden = isEmpty;
-      document.getElementById('workspaceSimulationPanel').hidden = isEmpty || state.chatMode !== 'simulation';
+      document.getElementById('workspaceSimulationPanel').hidden = isEmpty || !simulationMode;
     }
 
     function deleteSavedProject(id) {
